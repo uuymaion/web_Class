@@ -67,3 +67,32 @@
   from { opacity: 0; transform: translateX(24px); }
   to   { opacity: 1; transform: translateX(0); }
 }
+
+/* ---------- 剩餘車位 ---------- */
+.spots {
+  margin-top: 14px;
+  border-top: 1px solid #e4e6e2;
+  padding-top: 10px;
+}
+
+.spots-title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.spots-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #eef0ec;
+  font-size: 14px;
+}
+
+.spots-row:last-child {
+  border-bottom: none;
+}
+
+.spots-row .ok { color: var(--accent); }
+.spots-row .low { color: #b86e00; }
+.spots-row .full { color: #b03a2e; font-weight: 600; }

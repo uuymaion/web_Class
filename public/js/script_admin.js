@@ -451,7 +451,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // 通過：先確認，避免誤按
   // ---------- 通過：分配車位 ----------
 
   let approving = null; // { app, plan, picks }；picks[日期] = 每台車選的停車區 id

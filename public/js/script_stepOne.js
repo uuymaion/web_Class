@@ -61,6 +61,50 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+    // 剩餘車位：日期和校區都選好才顯示
+  const spots = document.getElementById("spots");
+  const WEEK = "日一二三四五六";
+
+  async function loadSpots() {
+    const area = step1Form.elements["area"].value;
+    if (!area || !startDate.value || !endDate.value || endDate.value < startDate.value) {
+      spots.hidden = true;
+      return;
+    }
+
+    try {
+      const query = new URLSearchParams({ campus: area, start: startDate.value, end: endDate.value });
+      const res = await fetch(`/api/parking/remaining?${query}`);
+      const data = await res.json();
+      if (!data.ok || data.days.length === 0) throw new Error("no data"); // 還沒設定停車區就不顯示
+
+      const title = document.createElement("p");
+      title.className = "spots-title";
+      title.textContent = `${area}剩餘車位`;
+      spots.replaceChildren(title);
+
+      data.days.forEach(({ date, left }) => {
+        const row = document.createElement("div");
+        row.className = "spots-row";
+        const day = document.createElement("span");
+        day.textContent = `${Number(date.slice(5, 7))}/${Number(date.slice(8))}（${WEEK[new Date(`${date}T00:00:00`).getDay()]}）`;
+        const state = document.createElement("span");
+        state.className = left === 0 ? "full" : left <= 3 ? "low" : "ok"; // 剩 3 位以下變橘色
+        state.textContent = left === 0 ? "已滿" : `剩 ${left} 位`;
+        row.append(day, state);
+        spots.appendChild(row);
+      });
+      spots.hidden = false;
+    } catch (err) {
+      spots.hidden = true; // 抓不到就不顯示，不影響填表
+    }
+  }
+
+  // 日期或校區有變就重新查
+  step1Form.addEventListener("change", (e) => {
+    if (["startDate", "endDate", "area"].includes(e.target.name)) loadSpots();
+  });
+  loadSpots(); // 從第二頁回來時欄位已經填好，直接查一次
 
   // 第一步 -> 第二步
   step1Form.addEventListener("submit", (e) => {

@@ -120,3 +120,11 @@
 .delete-btn:focus-visible .lid {
   transform: rotate(-15deg);
 }
+
+/* 車位不夠的日期 */
+.spot-warn {
+  margin: 2px 0 8px;
+  line-height: 1.4;
+  font-size: 12px;
+  color: #b86e00;
+}

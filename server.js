@@ -628,6 +628,24 @@ app.get("/api/admin/capacity", requireAdmin, (req, res) => {
   res.json({ ok: true, start, dates, campuses });
 });
 
+// 申請頁用：某校區每天還剩幾位，不用登入，只給剩幾位不給超出多少
+app.get("/api/parking/remaining", (req, res) => {
+  const { campus, start, end } = req.query;
+  if (!CAMPUSES.includes(campus) || !isDateStr(start) || !isDateStr(end) || end < start) {
+    return res.status(400).json({ ok: false, message: "查詢條件不正確" });
+  }
+
+  const p = loadParking();
+  if (!p.zones.some((z) => z.campus === campus)) return res.json({ ok: true, days: [] }); // 還沒設定停車區就不顯示
+
+  const apps = load();
+  const days = datesBetween(start, end).slice(0, 31).map((date) => {
+    const left = Object.values(remainingOn(p, apps, campus, date)).reduce((s, n) => s + n, 0);
+    return { date, left: Math.max(0, left) }; // 超出也只顯示 0(已滿)
+  });
+  res.json({ ok: true, days });
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, (err) => {
   if (err) {
