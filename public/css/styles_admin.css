@@ -43,6 +43,24 @@
   cursor: pointer;
 }
 
+/* 頂端列的頁面連結：目前所在的頁面加底線 */
+.admin-nav {
+  padding: 12px 0;
+  color: #ffffff;
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.admin-nav:hover {
+  opacity: 1;
+}
+
+.admin-nav.current {
+  opacity: 1;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
 /* ---------- 主要內容 ---------- */
 .admin-main {
   max-width: 1200px;

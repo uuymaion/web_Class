@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>後台｜車位設定</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles_admin.css">
+  <link rel="stylesheet" href="css/styles_parking.css">
+</head>
+<body>
+  <header class="admin-bar">
+    <div class="admin-bar-inner">
+      <div class="admin-brand">北市大臨時停車系統 · 後台</div>
+      <nav class="admin-bar-right">
+        <a href="admin.html" class="admin-nav">申請列表</a>
+        <a href="parking.html" class="admin-nav current">車位設定</a>
+        <button type="button" class="logout-btn" id="logoutBtn">登出</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <h1 class="admin-title">車位設定</h1>
+    <p class="admin-error" id="errorMsg" role="alert" hidden></p>
+
+    <section class="parking-card">
+      <!-- 每個校區一段，由 script_parking.js 畫出來 -->
+      <div id="campusList"></div>
+
+      <h3 class="section-bar">特定日期調整</h3>
+      <table class="zone-table">
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>停車區</th>
+            <th>固定車位改為</th>
+            <th>可借車位</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="overrideRows"></tbody>
+      </table>
+      <button type="button" class="add-btn" id="addOverrideBtn">＋ 新增日期調整</button>
+    </section>
+  </main>
+
+  <script src="js/script_parking.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>

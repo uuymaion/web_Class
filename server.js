@@ -352,7 +352,136 @@ app.post("/api/admin/applications/:id/review", requireAdmin, (req, res) => {
   // TODO: 之後要寄信通知申請人(退回時附上理由)，在這裡呼叫寄信功能
   res.json({ ok: true, status: newStatus });
 });
+// ---------- 後台：車位設定 ----------
 
+const PARKING_FILE = path.join(__dirname, "parking.json");
+const CAMPUSES = ["博愛校區", "天母校區"];
+
+// 讀車位設定；檔案不存在或是空的就回傳空設定
+const loadParking = () => {
+  if (!fs.existsSync(PARKING_FILE)) return { zones: [], overrides: [] };
+  const text = fs.readFileSync(PARKING_FILE, "utf8").trim();
+  const data = text ? JSON.parse(text) : {};
+  return { zones: data.zones || [], overrides: data.overrides || [] };
+};
+
+const saveParking = (p) => fs.writeFileSync(PARKING_FILE, JSON.stringify(p, null, 2));
+
+// 轉成 0 以上的整數，不是的話回傳 null
+const toCount = (v) => {
+  const n = Number(v);
+  return v !== "" && Number.isInteger(n) && n >= 0 ? n : null;
+};
+
+const isDateStr = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+// 檢查停車區的名稱和車位數；有問題回傳錯誤訊息，沒問題回傳 ""
+const zoneError = (zones, { id, campus, name, total, fixed }) => {
+  if (!CAMPUSES.includes(campus)) return "校區不正確";
+  if (!name) return "請輸入停車區名稱";
+  if (total === null || fixed === null) return "車位數要是 0 以上的整數";
+  if (fixed > total) return "固定車位不能比總車位多";
+  if (zones.some((z) => z.id !== id && z.campus === campus && z.name === name)) return "這個校區已經有同名的停車區";
+  return "";
+};
+
+// 有沒有申請把車分配到這個停車區(審核分配功能做好之後才會有資料)
+const zoneInUse = (zoneId) =>
+  load().some((a) => Object.values(a.allocation || {}).some((ids) => ids.includes(zoneId)));
+
+// 讀取全部設定
+app.get("/api/admin/parking", requireAdmin, (req, res) => {
+  res.json({ ok: true, campuses: CAMPUSES, ...loadParking() });
+});
+
+// 新增停車區；body: { campus, name, total, fixed }
+app.post("/api/admin/parking/zones", requireAdmin, (req, res) => {
+  const p = loadParking();
+  const zone = {
+    id: `z${Date.now()}`,
+    campus: str(req.body?.campus),
+    name: str(req.body?.name),
+    total: toCount(req.body?.total),
+    fixed: toCount(req.body?.fixed ?? 0),
+  };
+  const error = zoneError(p.zones, zone);
+  if (error) return res.status(400).json({ ok: false, message: error });
+
+  p.zones.push(zone);
+  saveParking(p);
+  res.json({ ok: true, zone });
+});
+
+// 修改停車區的總車位、固定車位；body 只帶要改的欄位就好
+app.put("/api/admin/parking/zones/:id", requireAdmin, (req, res) => {
+  const p = loadParking();
+  const zone = p.zones.find((z) => z.id === req.params.id);
+  if (!zone) return res.status(404).json({ ok: false, message: "找不到這個停車區" });
+
+  const next = {
+    ...zone,
+    total: req.body?.total !== undefined ? toCount(req.body.total) : zone.total,
+    fixed: req.body?.fixed !== undefined ? toCount(req.body.fixed) : zone.fixed,
+  };
+  const error = zoneError(p.zones, next);
+  if (error) return res.status(400).json({ ok: false, message: error });
+
+  Object.assign(zone, next);
+  saveParking(p);
+  res.json({ ok: true, zone });
+});
+
+// 刪除停車區；已經有車分配在這裡就不能刪
+app.delete("/api/admin/parking/zones/:id", requireAdmin, (req, res) => {
+  const p = loadParking();
+  if (!p.zones.some((z) => z.id === req.params.id)) {
+    return res.status(404).json({ ok: false, message: "找不到這個停車區" });
+  }
+  if (zoneInUse(req.params.id)) {
+    return res.status(409).json({ ok: false, message: "還有車分配在這個停車區，不能刪除" });
+  }
+
+  p.zones = p.zones.filter((z) => z.id !== req.params.id);
+  p.overrides = p.overrides.filter((o) => o.zoneId !== req.params.id); // 這區的日期調整也一起刪
+  saveParking(p);
+  res.json({ ok: true });
+});
+
+// 新增特定日期調整；body: { date, zoneId, fixed }
+// 同一天同一區已經有設定的話，直接改成新的數字
+app.post("/api/admin/parking/overrides", requireAdmin, (req, res) => {
+  const p = loadParking();
+  const date = str(req.body?.date);
+  const zone = p.zones.find((z) => z.id === str(req.body?.zoneId));
+  const fixed = toCount(req.body?.fixed);
+
+  if (!isDateStr(date)) return res.status(400).json({ ok: false, message: "請選擇日期" });
+  if (!zone) return res.status(400).json({ ok: false, message: "請選擇停車區" });
+  if (fixed === null) return res.status(400).json({ ok: false, message: "車位數要是 0 以上的整數" });
+  if (fixed > zone.total) return res.status(400).json({ ok: false, message: "固定車位不能比總車位多" });
+
+  const same = p.overrides.find((o) => o.date === date && o.zoneId === zone.id);
+  if (same) {
+    same.fixed = fixed;
+  } else {
+    p.overrides.push({ id: `o${Date.now()}`, date, zoneId: zone.id, fixed });
+  }
+  p.overrides.sort((x, y) => x.date.localeCompare(y.date));
+  saveParking(p);
+  res.json({ ok: true });
+});
+
+// 刪除特定日期調整
+app.delete("/api/admin/parking/overrides/:id", requireAdmin, (req, res) => {
+  const p = loadParking();
+  const before = p.overrides.length;
+  p.overrides = p.overrides.filter((o) => o.id !== req.params.id);
+  if (p.overrides.length === before) {
+    return res.status(404).json({ ok: false, message: "找不到這筆調整" });
+  }
+  saveParking(p);
+  res.json({ ok: true });
+});
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, (err) => {
   if (err) {
