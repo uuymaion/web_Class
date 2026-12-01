@@ -274,7 +274,9 @@ const byGroupThenDate = (x, y) => {
 // 列出全部申請(需要登入)；只回傳列表要用的欄位，不含電話和 email
 app.get("/api/admin/applications", requireAdmin, (req, res) => {
   const today = toDateStr(new Date());
-  const applications = load()
+  const list = load();
+  const parking = loadParking();
+  const applications = list
     .map((a) => ({
       id: a.id,
       applicantName: a.applicantName,
@@ -288,6 +290,7 @@ app.get("/api/admin/applications", requireAdmin, (req, res) => {
       expired: isExpired(a, today),
       rejectReason: a.rejectReason || "", // 退回理由
       debug: a.debug === true,
+      shortage: isShort(parking, list, a, today), // 審查中而且通過後車位會不夠
     }))
     .sort(byGroupThenDate)
     .map((x) => ({ ...x, group: groupOf(x) }));
@@ -582,6 +585,47 @@ app.get("/api/admin/applications/:id/plan", requireAdmin, (req, res) => {
   });
 
   res.json({ ok: true, campus: a.area, dates, zones, vehicles, remaining, suggestion });
+});
+
+// 審查中、還沒過期的申請，如果通過的話，有沒有哪一天整個校區的車位不夠
+const isShort = (p, apps, a, today) => {
+  if ((a.status || DEFAULT_STATUS) !== "審查中" || isExpired(a, today)) return false;
+  const need = (a.vehicles || []).length;
+  return datesBetween(a.startDate, a.endDate).some((date) => {
+    const left = Object.values(remainingOn(p, apps, a.area, date, a.id)).reduce((s, n) => s + n, 0);
+    return left < need;
+  });
+};
+
+// 車位總覽：從 start 開始 days 天，每個校區每天的可借車位和已核准數量
+app.get("/api/admin/capacity", requireAdmin, (req, res) => {
+  const start = isDateStr(req.query.start) ? req.query.start : toDateStr(new Date());
+  const days = Math.min(31, Math.max(1, Number(req.query.days) || 10));
+  const end = new Date(`${start}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + days - 1);
+  const dates = datesBetween(start, end.toISOString().slice(0, 10));
+
+  const p = loadParking();
+  const apps = load();
+  const campuses = CAMPUSES.map((campus) => ({
+    campus,
+    days: dates.map((date) => {
+      const zones = p.zones.filter((z) => z.campus === campus);
+      const rem = remainingOn(p, apps, campus, date);
+      const detail = zones.map((z) => {
+        const capacity = zoneCapacity(p, z, date);
+        return { name: z.name, capacity, used: capacity - rem[z.id] };
+      });
+      return {
+        date,
+        capacity: detail.reduce((s, z) => s + z.capacity, 0),
+        used: detail.reduce((s, z) => s + z.used, 0),
+        zones: detail,
+      };
+    }),
+  }));
+
+  res.json({ ok: true, start, dates, campuses });
 });
 
 const PORT = process.env.PORT || 3000;

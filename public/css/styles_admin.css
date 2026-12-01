@@ -612,3 +612,149 @@
   background: #a93226;
   border-color: #a93226;
 }
+
+/* ---------- 車位總覽 ---------- */
+.cap-card {
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow);
+}
+
+.cap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.cap-range {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cap-arrow,
+.cap-today {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #b7c2bc;
+  border-radius: var(--radius-input);
+  box-shadow: none;
+  background: var(--input-bg);
+  font: inherit;
+  font-size: 14px;
+  color: #444;
+  cursor: pointer;
+}
+
+.cap-label {
+  padding: 2px;
+  border: none;
+  border-bottom: 1px dashed #999;
+  box-shadow: none;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+/* 選日期用的 input 藏起來，按中間的日期才會跳出日曆 */
+.cap-date {
+  position: absolute;
+  left: 40px;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cap-unit {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.cap-scroll {
+  overflow-x: auto;
+}
+
+.cap-grid {
+  display: grid;
+  gap: 4px;
+  min-width: 760px;
+  font-size: 12px;
+}
+
+.cap-day {
+  padding: 4px 0;
+  text-align: center;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cap-campus {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cap-cell {
+  padding: 6px 4px;
+  border-radius: 6px;
+  text-align: center;
+  cursor: default;
+}
+
+.cap-cell b {
+  display: block;
+  font-size: 13px;
+}
+
+.cap-cell.ok   { background: #e1efe7; color: #1f5a3c; }
+.cap-cell.low  { background: #fdf1dc; color: #8a4b06; }
+.cap-cell.full { background: #fbeae7; color: #a93226; }
+.cap-cell.over { background: #a93226; color: #ffffff; }
+
+.cap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.cap-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.lg-ok   { background: #e1efe7; }
+.lg-low  { background: #fdf1dc; }
+.lg-full { background: #fbeae7; }
+.lg-over { background: #a93226; }
+
+.cap-empty {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* 列表裡：審查中而且通過後車位會不夠 */
+.short-tag {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #a93226;
+}

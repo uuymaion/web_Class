@@ -32,6 +32,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const approveCancel = document.getElementById("approveCancel");
   const applyAll = document.getElementById("applyAll");
   const approveSubmit = document.getElementById("approveSubmit");
+  const capGrid = document.getElementById("capGrid");
+  const capLabel = document.getElementById("capLabel");
+  const capDate = document.getElementById("capDate");
 
   const STATUS_TABS = ["全部", "審查中", "申請通過", "已退回", "已取消", "已過期"];
   const GROUP_TITLES = ["審查中", "申請通過", "已過期 / 已取消 / 已退回"];
@@ -159,6 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
         row.classList.add("row-soon");
         dateCell.appendChild(el("div", "soon-tag", `⚠ ${soon}`));
       }
+      if (a.shortage) dateCell.appendChild(el("div", "short-tag", "⚠ 車位不足"));
       row.appendChild(dateCell);
       row.appendChild(el("div", "", a.area));
       row.appendChild(el("div", "", String(a.vehicleCount)));
@@ -235,11 +239,93 @@ document.addEventListener("DOMContentLoaded", () => {
       const data = await res.json();
       applications = data.applications || [];
       detailCache.clear(); // 重新載入列表時，詳細資料也要重抓(例如審核後的退回理由)
+      loadCapacity(); // 審核完車位也會變，總覽一起更新
       render();
     } catch (err) {
       showError("無法載入申請資料，請確認 server 已啟動後重新整理");
     }
   }
+    // ---------- 車位總覽 ----------
+
+  const CAP_DAYS = 10; // 一次看幾天
+  let capStart = ""; // 總覽的開始日期，空的 = 今天
+
+  // "YYYY-MM-DD" 往後加幾天
+  function addDays(dateStr, n) {
+    const d = new Date(`${dateStr}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+
+  async function loadCapacity() {
+    try {
+      const query = capStart ? `?start=${capStart}&days=${CAP_DAYS}` : `?days=${CAP_DAYS}`;
+      const res = await fetch(`/api/admin/capacity${query}`, {
+        headers: { Authorization: "Bearer " + token },
+      });
+      if (res.status === 401) return goLogin();
+      if (!res.ok) throw new Error("bad status");
+      renderCapacity(await res.json());
+    } catch (err) {
+      capGrid.replaceChildren(el("p", "cap-empty", "無法載入車位資料"));
+    }
+  }
+
+  function renderCapacity(data) {
+    capStart = data.start;
+    const last = data.dates[data.dates.length - 1];
+    capLabel.textContent = `${data.start.replaceAll("-", "/")} – ${last.slice(5).replace("-", "/")}`;
+    capDate.value = data.start;
+
+    capGrid.style.gridTemplateColumns = `110px repeat(${data.dates.length}, minmax(64px, 1fr))`;
+    capGrid.replaceChildren(el("div"));
+    data.dates.forEach((d) => capGrid.appendChild(el("div", "cap-day", dayLabel(d))));
+
+    data.campuses.forEach((c) => {
+      capGrid.appendChild(el("div", "cap-campus", c.campus));
+      c.days.forEach((day) => {
+        const left = day.capacity - day.used;
+        let kind = "ok";
+        let note = `剩 ${left}`;
+        if (left < 0) [kind, note] = ["over", `超出 ${-left}`];
+        else if (left === 0) [kind, note] = ["full", "已滿"];
+        else if (left <= 3) kind = "low";
+
+        const cell = el("div", `cap-cell ${kind}`);
+        cell.append(el("b", "", `${day.used}/${day.capacity}`), el("span", "", note));
+        // 滑鼠停在格子上，顯示各停車區的明細
+        cell.title = day.zones.map((z) => `${z.name}　${z.used}/${z.capacity}`).join("\n") || "沒有停車區";
+        capGrid.appendChild(cell);
+      });
+    });
+  }
+
+  document.getElementById("capPrev").addEventListener("click", () => {
+    capStart = addDays(capStart, -CAP_DAYS);
+    loadCapacity();
+  });
+
+  document.getElementById("capNext").addEventListener("click", () => {
+    capStart = addDays(capStart, CAP_DAYS);
+    loadCapacity();
+  });
+
+  document.getElementById("capToday").addEventListener("click", () => {
+    capStart = "";
+    loadCapacity();
+  });
+
+  // 點中間的日期：打開日曆選開始日期
+  capLabel.addEventListener("click", () => {
+    if (capDate.showPicker) capDate.showPicker();
+    else capDate.focus();
+  });
+
+  capDate.addEventListener("change", () => {
+    if (!capDate.value) return;
+    capStart = capDate.value;
+    loadCapacity();
+  });
 
   // ---------- 展開詳細資料 ----------
 
