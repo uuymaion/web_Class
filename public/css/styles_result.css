@@ -353,3 +353,9 @@
 .park-line:last-child {
   padding-bottom: 8px;
 }
+
+/* 備註比較長，佔滿兩欄 */
+.info-wide {
+  grid-column: 1 / -1;
+  white-space: pre-wrap; /* 有換行就照著換行 */
+}

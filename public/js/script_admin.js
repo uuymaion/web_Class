@@ -400,16 +400,23 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       card.appendChild(list);
       info.appendChild(card);
-    });
-    box.appendChild(info);
+      });
     box.appendChild(info);
 
-    // 車輛清單
+    // 下半部：左邊車輛清單、右邊備註
+    const lower = el("div", "detail-lower");
+    lower.append(vehicleSection(d), noteSection(d));
+    box.appendChild(lower);
+  }
+
+  // 車輛清單
+  function vehicleSection(d) {
+    const wrap = el("div", "detail-cars");
     const vehicles = d.vehicles || [];
-    box.appendChild(el("div", "detail-title", `車輛 ${vehicles.length} 台`));
+    wrap.appendChild(el("div", "detail-title", `車輛 ${vehicles.length} 台`));
     if (vehicles.length === 0) {
-      box.appendChild(el("p", "cell-sub", "沒有車輛資料"));
-      return;
+      wrap.appendChild(el("p", "cell-sub", "沒有車輛資料"));
+      return wrap;
     }
 
     const table = el("table", "vehicle-table");
@@ -430,7 +437,58 @@ document.addEventListener("DOMContentLoaded", () => {
       body.appendChild(tr);
     });
     table.appendChild(body);
-    box.appendChild(table);
+    wrap.appendChild(table);
+    return wrap;
+  }
+  // 備註：申請人寫的(有才顯示) + 管理員自己的(可以改)
+  function noteSection(d) {
+    const wrap = el("section", "detail-group note-group");
+
+    if (d.note) {
+      wrap.append(el("h3", "detail-group-title", "申請人備註"), el("p", "note-text", d.note));
+    }
+
+    wrap.appendChild(el("h3", "detail-group-title", "管理員備註"));
+    const input = el("textarea", "admin-note");
+    input.rows = 2;
+    input.maxLength = 200;
+    input.value = d.adminNote || "";
+    input.setAttribute("aria-label", "管理員備註");
+
+    const saveBtn = el("button", "note-save", "儲存");
+    saveBtn.type = "button";
+    saveBtn.hidden = true; // 有改字才出現
+    const msg = el("span", "note-msg");
+    saveBtn.addEventListener("click", async () => {
+      saveBtn.disabled = true;
+      msg.textContent = "";
+      try {
+        const res = await fetch(`/api/admin/applications/${d.id}/note`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+          body: JSON.stringify({ note: input.value }),
+        });
+        if (res.status === 401) return goLogin();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || "儲存失敗");
+        d.adminNote = data.adminNote; // detailCache 存的是同一個物件，收起再展開也會是新的
+        saveBtn.hidden = true;
+        msg.textContent = "已儲存";
+      } catch (err) {
+        msg.textContent = err.message;
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+    // 跟存過的內容不一樣才出現儲存；再改字就把「已儲存」拿掉
+    input.addEventListener("input", () => {
+      saveBtn.hidden = input.value.trim() === (d.adminNote || "");
+      msg.textContent = "";
+    });
+    const row = el("div", "note-actions");
+    row.append(saveBtn, msg);
+    wrap.append(input, row);
+    return wrap;
   }
   // 一台車的停車位置：整段都停同一區就只寫區名，有換區才一段一段列日期
   function parkingCell(p) {

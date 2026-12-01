@@ -19,6 +19,7 @@ app.use(express.static(path.join(__dirname, "public")));
 
 const FILE = path.join(__dirname, "data.json"); // 存成data.json的路徑字串
 const MAX_VEHICLES = 10;
+const MAX_NOTE = 200;
 const DEFAULT_STATUS = "審查中"; // 新申請的預設狀態
 
 // 讀取全部申請；檔案不存在或是空的就回傳 []
@@ -66,6 +67,9 @@ app.post("/api/applications", (req, res) => {
   if (vehicles.length > MAX_VEHICLES) {
     return res.status(400).json({ ok: false, message: `申請車輛至多${MAX_VEHICLES}台` }); // 超過數量也不能回傳
   }
+  if (str(b.note).length > MAX_NOTE) {
+    return res.status(400).json({ ok: false, message: `備註最多 ${MAX_NOTE} 字` });
+  }
 
   // 只收需要的欄位(不直接存 req.body，避免多餘或奇怪的資料被寫進檔案)
   const record = {
@@ -82,6 +86,7 @@ app.post("/api/applications", (req, res) => {
     applicantPhone: str(b.applicantPhone),
     applicantEmail: str(b.applicantEmail),
     supervisorName: str(b.supervisorName),
+    note: str(b.note),
     supervisorEmail: str(b.supervisorEmail),
     vehicles: vehicles.map((v) => ({
       plateNo: str(v?.plateNo),
@@ -120,7 +125,7 @@ app.post("/api/query", (req, res) => {
   if (role === "applicant") {
     results = list // 接著下兩行寫
       .filter((a) => isApplicant(a, name, phone))
-      .map(({ allocation, ...a }) => ({
+      .map(({ allocation, adminNote, ...a }) => ({ // 管理員備註只給後台看，不回傳
         ...a,
         status: a.status || DEFAULT_STATUS,
         expired: isExpired(a, today),
@@ -141,6 +146,7 @@ app.post("/api/query", (req, res) => {
         startDate: a.startDate,
         endDate: a.endDate,
         area: a.area,
+        note: a.note,
         status: a.status || DEFAULT_STATUS,
         expired: isExpired(a, today),
         vehicles: mine,
@@ -315,6 +321,22 @@ app.get("/api/admin/applications/:id", requireAdmin, (req, res) => {
       parking: parkingOf(a, loadParking().zones), // 每台車停哪裡，申請通過才有
     },
   });
+});
+
+// 管理員備註(需要登入)；只有後台看得到，任何狀態都可以改
+app.put("/api/admin/applications/:id/note", requireAdmin, (req, res) => {
+  const note = str(req.body?.note);
+  if (note.length > MAX_NOTE) {
+    return res.status(400).json({ ok: false, message: `備註最多 ${MAX_NOTE} 字` });
+  }
+
+  const list = load();
+  const a = list.find((x) => String(x.id) === req.params.id);
+  if (!a) return res.status(404).json({ ok: false, message: "找不到這筆申請" });
+
+  a.adminNote = note;
+  save(list);
+  res.json({ ok: true, adminNote: note });
 });
 
 // ---------- 後台：審核(通過 / 退回) ----------

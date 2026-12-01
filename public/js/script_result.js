@@ -122,6 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ${infoItem("登記人email", esc(a.applicantEmail))}
         ${infoItem("單位主管", esc(a.supervisorName))}
         ${infoItem("主管email", esc(a.supervisorEmail))}
+        ${a.note ? `<div class="info-item info-wide"><span>備註</span>${esc(a.note)}</div>` : ""}
       </div>
       <h3 class="detail-title">車輛 ${vehicles.length} 台</h3>
       <div class="car-list">${vehicles.map((v, i) => carRow(v, a.parking?.[i])).join("")}</div>
@@ -145,6 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ${infoItem("登記人", esc(a.applicantName))}
         ${infoItem("停車校區", esc(a.area))}
         ${infoItem("活動日期", dateRange(a))}
+        ${a.note ? `<div class="info-item info-wide"><span>備註</span>${esc(a.note)}</div>` : ""}
       </div>
       <h3 class="detail-title">我的車輛</h3>
       <div class="car-list">${vehicles.map((v, i) => carRow(v, a.parking?.[i])).join("")}</div>`;
@@ -224,6 +226,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     sessionStorage.setItem("step1Data", JSON.stringify(step1Data));
     sessionStorage.setItem("step2Data", JSON.stringify(a.vehicles || []));
+    sessionStorage.setItem("step2Note", a.note || "");
     window.location.href = "stepOne.html";
   }
 
