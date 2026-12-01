@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("registerLink").addEventListener("click", () => {
     sessionStorage.removeItem("step1Data");
     sessionStorage.removeItem("step2Data");
+    sessionStorage.removeItem("step2Note");
     sessionStorage.setItem("stepDirection", "forward"); // 在stepDirection的位置放forward
   });
 });

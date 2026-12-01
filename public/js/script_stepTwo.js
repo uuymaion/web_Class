@@ -6,6 +6,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const vehicleList = document.getElementById("vehicleList");
   const vehicleCountEl = document.getElementById("vehicleCount");
   const spotWarn = document.getElementById("spotWarn");
+  const noteInput = document.getElementById("note");
+  noteInput.value = sessionStorage.getItem("step2Note") || ""; // 從第一頁回來或編輯重新送審時把備註填回去
   let spotDays = []; // 第一頁選的日期每天剩幾位
 
   // 更新車輛數
@@ -119,6 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 修改：回到第一頁之前，先把目前 step2 的資料存起來
   backBtn.addEventListener("click", () => {
     sessionStorage.setItem("step2Data", JSON.stringify(collectVehicleData()));
+    sessionStorage.setItem("step2Note", noteInput.value);
     sessionStorage.setItem("stepDirection", "back"); // 讓第一頁知道是「上一步」回來的，要播倒退動畫
     window.location.href = "stepOne.html";
   });
@@ -162,7 +165,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const step1Data = JSON.parse(sessionStorage.getItem("step1Data") || "{}");
     // 修改：改用 collectVehicleData()，才不會漏掉多台車的資料
     const vehicles = collectVehicleData();
-    const fullData = { ...step1Data, vehicles, debug: DEBUG};
+    const fullData = { ...step1Data, vehicles, note: noteInput.value, debug: DEBUG};
     if(!DEBUG){
       try {
         const res = await fetch("/api/applications", {
@@ -190,6 +193,7 @@ document.addEventListener("DOMContentLoaded", () => {
     sessionStorage.setItem("registrationData", JSON.stringify(fullData));
     sessionStorage.removeItem("step1Data");
     sessionStorage.removeItem("step2Data");
+    sessionStorage.removeItem("step2Note");
     window.location.href = "success.html";
   });
 });
