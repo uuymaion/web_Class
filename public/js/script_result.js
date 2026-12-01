@@ -50,6 +50,30 @@ document.addEventListener("DOMContentLoaded", () => {
   // 一台車：車牌外框 + 駕駛人 + 手機
   const carRow = (v) =>
     `<div class="car-row"><span class="plate">${esc(v.plateNo)}</span><span class="car-driver">${esc(v.driverName)}</span><span class="car-phone">${fmtPhone(v.driverPhone)}</span></div>`;
+  
+  // 停車位置：每台車停哪一區，連續幾天同一區會合併成一行；只有申請通過才有
+  const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+  function parkingHtml(a) {
+    if (!a.parking || a.parking.length === 0) return "";
+    const rows = a.parking
+      .map((p) =>
+        p.spans
+          .map((s, i) => {
+            const plate = i === 0 ? `<span class="plate">${esc(p.plateNo)}</span>` : ""; // 同一台車只在第一行寫車牌
+            const days = s.from === s.to ? md(s.from) : `${md(s.from)}~${md(s.to)}`;
+            return `<tr${i === 0 ? ' class="first"' : ""}><td>${plate}</td><td>${days}</td><td>${esc(s.zone)}</td></tr>`;
+          })
+          .join("")
+      )
+      .join("");
+    return `
+      <h3 class="detail-title">停車位置</h3>
+      <table class="park-table">
+        <thead><tr><th>車輛</th><th>日期</th><th>停車區</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  }
+  
   // 把資料 POST 給後端，回傳 { ok, data }
   async function post(url, body) {
     try {
@@ -105,6 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
       <h3 class="detail-title">車輛 ${vehicles.length} 台</h3>
       <div class="car-list">${vehicles.map(carRow).join("")}</div>
+      ${parkingHtml(a)}
       <p class="card-note">*編輯並重新送審會新增一筆申請，原本的資料不會自動刪除</p>
       <div class="action-row">
         <button type="button" class="action-btn action-edit" data-action="edit">編輯並重新送審</button>
@@ -127,7 +152,8 @@ document.addEventListener("DOMContentLoaded", () => {
         ${infoItem("活動日期", dateRange(a))}
       </div>
       <h3 class="detail-title">我的車輛</h3>
-      <div class="car-list">${vehicles.map(carRow).join("")}</div>`;
+      <div class="car-list">${vehicles.map(carRow).join("")}</div>
+      ${parkingHtml(a)}`;
 
     return itemHtml(a, detail, `${esc(a.area)} · 登記人 ${esc(a.applicantName)}`);
   }

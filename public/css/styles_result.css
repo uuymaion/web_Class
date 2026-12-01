@@ -281,8 +281,6 @@
   margin-bottom: 16px;
 }
 
-
-
 /* ---------- 已過期 / 已取消：整條變淡，按鈕維持原樣 ---------- */
 .app-item.is-ended .app-head {
   opacity: 0.55;
@@ -296,4 +294,36 @@
 .research-btn {
   width: auto;
   padding: 0 24px;
+}
+
+/* 停車位置：線條表格 */
+.park-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.park-table th {
+  padding: 0 0 6px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  border-bottom: 1px solid #e4e6e2;
+}
+
+.park-table td {
+  padding: 7px 0;
+}
+
+.park-table tr.first td {
+  border-top: 1px solid #eef0ec; /* 換一台車才畫線 */
+}
+
+.park-table tbody tr:first-child td {
+  border-top: none;
+}
+
+.park-table td:last-child {
+  font-weight: 600;
 }

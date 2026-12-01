@@ -114,19 +114,24 @@ app.post("/api/query", (req, res) => {
 
   const list = load();
   const today = toDateStr(new Date());
+  const zones = loadParking().zones;
   let results;
 
   if (role === "applicant") {
     results = list // 接著下兩行寫
       .filter((a) => isApplicant(a, name, phone))
-      .map((a) => ({ ...a, status: a.status || DEFAULT_STATUS, expired: isExpired(a, today) }));
+      .map(({ allocation, ...a }) => ({
+        ...a,
+        status: a.status || DEFAULT_STATUS,
+        expired: isExpired(a, today),
+        parking: parkingOf({ ...a, allocation }, zones),
+      }));
   } else {
+    const isMine = (v) => str(v.driverName) === name && phoneKey(v.driverPhone) === phone;
     results = list
       .map((a) => ({
         application: a,
-        mine: (a.vehicles || []).filter(
-          (v) => str(v.driverName) === name && phoneKey(v.driverPhone) === phone
-        ),
+        mine: (a.vehicles || []).filter(isMine),
       }))
       .filter((x) => x.mine.length > 0)
       .map(({ application: a, mine }) => ({
@@ -139,6 +144,7 @@ app.post("/api/query", (req, res) => {
         status: a.status || DEFAULT_STATUS,
         expired: isExpired(a, today),
         vehicles: mine,
+        parking: parkingOf(a, zones)?.filter((_, i) => isMine(a.vehicles[i])), // 只給自己的車
       }));
   }
 
@@ -509,6 +515,23 @@ const datesBetween = (start, end) => {
     d.setUTCDate(d.getUTCDate() + 1);
   }
   return out;
+};
+
+
+// 查詢頁用：每台車停哪裡，連續幾天停同一區合併成一段；只有申請通過才有
+const parkingOf = (a, zones) => {
+  if ((a.status || DEFAULT_STATUS) !== "申請通過" || !a.allocation) return null;
+  const nameOf = (id) => zones.find((z) => z.id === id)?.name || "未指定";
+  return (a.vehicles || []).map((v, i) => {
+    const spans = [];
+    datesBetween(a.startDate, a.endDate).forEach((date) => {
+      const zone = nameOf(a.allocation[date]?.[i]);
+      const last = spans[spans.length - 1];
+      if (last && last.zone === zone) last.to = date; // 跟前一天同一區就接下去
+      else spans.push({ zone, from: date, to: date });
+    });
+    return { plateNo: v.plateNo, spans };
+  });
 };
 
 // 某停車區某天可借幾位(那天有特定日期調整就用調整後的固定車位)
