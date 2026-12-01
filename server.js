@@ -309,7 +309,11 @@ app.get("/api/admin/applications/:id", requireAdmin, (req, res) => {
   if (!a) return res.status(404).json({ ok: false, message: "找不到這筆申請" });
   res.json({
     ok: true,
-    application: { ...a, expired: isExpired(a, toDateStr(new Date())) },
+        application: {
+      ...a,
+      expired: isExpired(a, toDateStr(new Date())),
+      parking: parkingOf(a, loadParking().zones), // 每台車停哪裡，申請通過才有
+    },
   });
 });
 

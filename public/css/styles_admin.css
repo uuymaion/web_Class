@@ -758,3 +758,8 @@
   font-weight: 700;
   color: #a93226;
 }
+/* 車輛表格的停車位置 */
+.park-cell {
+  font-weight: 600;
+  color: var(--accent);
+}

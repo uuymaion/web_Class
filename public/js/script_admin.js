@@ -414,7 +414,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const table = el("table", "vehicle-table");
     const head = el("tr");
-    ["#", "車牌", "駕駛人", "駕駛人電話"].forEach((t) => head.appendChild(el("th", "", t)));
+    const parking = d.parking || null; // 申請通過才有停車位置
+    ["#", "車牌", "駕駛人", "駕駛人電話", ...(parking ? ["停車位置"] : [])].forEach((t) =>
+      head.appendChild(el("th", "", t))
+    );
     table.appendChild(el("thead")).appendChild(head);
 
     const body = el("tbody");
@@ -423,12 +426,27 @@ document.addEventListener("DOMContentLoaded", () => {
       [String(i + 1), v.plateNo, v.driverName, v.driverPhone].forEach((t) =>
         tr.appendChild(el("td", "", t || "—"))
       );
+      if (parking) tr.appendChild(parkingCell(parking[i]));
       body.appendChild(tr);
     });
     table.appendChild(body);
     box.appendChild(table);
   }
-    // 送出審核；成功回傳 true，失敗回傳錯誤訊息
+  // 一台車的停車位置：整段都停同一區就只寫區名，有換區才一段一段列日期
+  function parkingCell(p) {
+    const td = el("td", "park-cell");
+    const spans = p ? p.spans : [];
+    if (spans.length === 0) td.textContent = "—";
+    else if (spans.length === 1) td.textContent = spans[0].zone;
+    else {
+      spans.forEach((s) => {
+        const days = s.from === s.to ? md(s.from) : `${md(s.from)}~${md(s.to)}`;
+        td.appendChild(el("div", "", `${days} ${s.zone}`));
+      });
+    }
+    return td;
+  }
+  // 送出審核；成功回傳 true，失敗回傳錯誤訊息
   async function review(id, action, reason = "", allocation = null) {
     try {
       const res = await fetch(`/api/admin/applications/${id}/review`, {
