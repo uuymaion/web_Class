@@ -50,7 +50,9 @@
       setValue("#startDate", dateAfter(start));
       document.querySelector("#startDate")?.dispatchEvent(new Event("change")); // 讓結束日的最小值跟著更新
       setValue("#endDate", dateAfter(start + randInt(0, 3))); // 結束日不早於開始日
-      pick(Array.from(document.querySelectorAll('input[name="area"]'))).checked = true;
+      const area = pick(Array.from(document.querySelectorAll('input[name="area"]')));
+      area.checked = true;
+      area.dispatchEvent(new Event("change", { bubbles: true })); // 讓剩餘車位跟著更新
       setValue("#applicantName", randName());
       setValue("#applicantPhone", randPhone());
       setValue("#applicantEmail", `test${n}@example.com`);

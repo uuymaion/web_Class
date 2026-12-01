@@ -22,6 +22,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const rejectCancel = document.getElementById("rejectCancel");
   const rejectSubmit = document.getElementById("rejectSubmit");
 
+  const approveDialog = document.getElementById("approveDialog");
+  const approveForm = document.getElementById("approveForm");
+  const approveTarget = document.getElementById("approveTarget");
+  const daySummary = document.getElementById("daySummary");
+  const approveAlert = document.getElementById("approveAlert");
+  const allocTable = document.getElementById("allocTable");
+  const approveError = document.getElementById("approveError");
+  const approveCancel = document.getElementById("approveCancel");
+  const applyAll = document.getElementById("applyAll");
+  const approveSubmit = document.getElementById("approveSubmit");
+  const capGrid = document.getElementById("capGrid");
+  const capLabel = document.getElementById("capLabel");
+  const capDate = document.getElementById("capDate");
+
   const STATUS_TABS = ["全部", "審查中", "申請通過", "已退回", "已取消", "已過期"];
   const GROUP_TITLES = ["審查中", "申請通過", "已過期 / 已取消 / 已退回"];
   const SOON_DAYS = 5; // 審查中的申請，開始日期在幾天內要提醒
@@ -148,6 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
         row.classList.add("row-soon");
         dateCell.appendChild(el("div", "soon-tag", `⚠ ${soon}`));
       }
+      if (a.shortage) dateCell.appendChild(el("div", "short-tag", "⚠ 車位不足"));
       row.appendChild(dateCell);
       row.appendChild(el("div", "", a.area));
       row.appendChild(el("div", "", String(a.vehicleCount)));
@@ -224,11 +239,93 @@ document.addEventListener("DOMContentLoaded", () => {
       const data = await res.json();
       applications = data.applications || [];
       detailCache.clear(); // 重新載入列表時，詳細資料也要重抓(例如審核後的退回理由)
+      loadCapacity(); // 審核完車位也會變，總覽一起更新
       render();
     } catch (err) {
       showError("無法載入申請資料，請確認 server 已啟動後重新整理");
     }
   }
+    // ---------- 車位總覽 ----------
+
+  const CAP_DAYS = 10; // 一次看幾天
+  let capStart = ""; // 總覽的開始日期，空的 = 今天
+
+  // "YYYY-MM-DD" 往後加幾天
+  function addDays(dateStr, n) {
+    const d = new Date(`${dateStr}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+
+  async function loadCapacity() {
+    try {
+      const query = capStart ? `?start=${capStart}&days=${CAP_DAYS}` : `?days=${CAP_DAYS}`;
+      const res = await fetch(`/api/admin/capacity${query}`, {
+        headers: { Authorization: "Bearer " + token },
+      });
+      if (res.status === 401) return goLogin();
+      if (!res.ok) throw new Error("bad status");
+      renderCapacity(await res.json());
+    } catch (err) {
+      capGrid.replaceChildren(el("p", "cap-empty", "無法載入車位資料"));
+    }
+  }
+
+  function renderCapacity(data) {
+    capStart = data.start;
+    const last = data.dates[data.dates.length - 1];
+    capLabel.textContent = `${data.start.replaceAll("-", "/")} – ${last.slice(5).replace("-", "/")}`;
+    capDate.value = data.start;
+
+    capGrid.style.gridTemplateColumns = `110px repeat(${data.dates.length}, minmax(64px, 1fr))`;
+    capGrid.replaceChildren(el("div"));
+    data.dates.forEach((d) => capGrid.appendChild(el("div", "cap-day", dayLabel(d))));
+
+    data.campuses.forEach((c) => {
+      capGrid.appendChild(el("div", "cap-campus", c.campus));
+      c.days.forEach((day) => {
+        const left = day.capacity - day.used;
+        let kind = "ok";
+        let note = `剩 ${left}`;
+        if (left < 0) [kind, note] = ["over", `超出 ${-left}`];
+        else if (left === 0) [kind, note] = ["full", "已滿"];
+        else if (left <= 3) kind = "low";
+
+        const cell = el("div", `cap-cell ${kind}`);
+        cell.append(el("b", "", `${day.used}/${day.capacity}`), el("span", "", note));
+        // 滑鼠停在格子上，顯示各停車區的明細
+        cell.title = day.zones.map((z) => `${z.name}　${z.used}/${z.capacity}`).join("\n") || "沒有停車區";
+        capGrid.appendChild(cell);
+      });
+    });
+  }
+
+  document.getElementById("capPrev").addEventListener("click", () => {
+    capStart = addDays(capStart, -CAP_DAYS);
+    loadCapacity();
+  });
+
+  document.getElementById("capNext").addEventListener("click", () => {
+    capStart = addDays(capStart, CAP_DAYS);
+    loadCapacity();
+  });
+
+  document.getElementById("capToday").addEventListener("click", () => {
+    capStart = "";
+    loadCapacity();
+  });
+
+  // 點中間的日期：打開日曆選開始日期
+  capLabel.addEventListener("click", () => {
+    if (capDate.showPicker) capDate.showPicker();
+    else capDate.focus();
+  });
+
+  capDate.addEventListener("change", () => {
+    if (!capDate.value) return;
+    capStart = capDate.value;
+    loadCapacity();
+  });
 
   // ---------- 展開詳細資料 ----------
 
@@ -317,7 +414,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const table = el("table", "vehicle-table");
     const head = el("tr");
-    ["#", "車牌", "駕駛人", "駕駛人電話"].forEach((t) => head.appendChild(el("th", "", t)));
+    const parking = d.parking || null; // 申請通過才有停車位置
+    ["#", "車牌", "駕駛人", "駕駛人電話", ...(parking ? ["停車位置"] : [])].forEach((t) =>
+      head.appendChild(el("th", "", t))
+    );
     table.appendChild(el("thead")).appendChild(head);
 
     const body = el("tbody");
@@ -326,13 +426,28 @@ document.addEventListener("DOMContentLoaded", () => {
       [String(i + 1), v.plateNo, v.driverName, v.driverPhone].forEach((t) =>
         tr.appendChild(el("td", "", t || "—"))
       );
+      if (parking) tr.appendChild(parkingCell(parking[i]));
       body.appendChild(tr);
     });
     table.appendChild(body);
     box.appendChild(table);
   }
-    // 送出審核；成功回傳 true，失敗回傳錯誤訊息
-  async function review(id, action, reason = "") {
+  // 一台車的停車位置：整段都停同一區就只寫區名，有換區才一段一段列日期
+  function parkingCell(p) {
+    const td = el("td", "park-cell");
+    const spans = p ? p.spans : [];
+    if (spans.length === 0) td.textContent = "—";
+    else if (spans.length === 1) td.textContent = spans[0].zone;
+    else {
+      spans.forEach((s) => {
+        const days = s.from === s.to ? md(s.from) : `${md(s.from)}~${md(s.to)}`;
+        td.appendChild(el("div", "", `${days} ${s.zone}`));
+      });
+    }
+    return td;
+  }
+  // 送出審核；成功回傳 true，失敗回傳錯誤訊息
+  async function review(id, action, reason = "", allocation = null) {
     try {
       const res = await fetch(`/api/admin/applications/${id}/review`, {
         method: "POST",
@@ -340,7 +455,7 @@ document.addEventListener("DOMContentLoaded", () => {
           "Content-Type": "application/json",
           Authorization: "Bearer " + token,
         },
-        body: JSON.stringify({ action, reason }),
+        body: JSON.stringify({ action, reason, allocation }),
       });
       if (res.status === 401) {
         goLogin();
@@ -354,19 +469,152 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // 通過：先確認，避免誤按
+  // ---------- 通過：分配車位 ----------
+
+  let approving = null; // { app, plan, picks }；picks[日期] = 每台車選的停車區 id
+
+  const WEEK = "日一二三四五六";
+  const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+  const dayLabel = (d) => `${md(d)} (${WEEK[new Date(`${d}T00:00:00`).getDay()]})`;
+
+  // 向 server 拿分配建議；成功回傳資料，失敗回傳錯誤訊息
+  async function getPlan(id) {
+    try {
+      const res = await fetch(`/api/admin/applications/${id}/plan`, {
+        headers: { Authorization: "Bearer " + token },
+      });
+      if (res.status === 401) {
+        goLogin();
+        return "請先登入";
+      }
+      const data = await res.json().catch(() => ({}));
+      return res.ok ? data : data.message || "無法取得車位資料";
+    } catch (err) {
+      return "無法連線到 server，請確認 server 已啟動";
+    }
+  }
+
+  // 按「通過」：打開分配視窗，系統先填好建議
   async function approve(a, btn) {
-    if (!confirm(`確定要通過「${a.applicantName}／${a.eventName}」的申請嗎？`)) return;
     btn.disabled = true;
-    const result = await review(a.id, "approve");
-    if (result !== true) {
-      btn.disabled = false;
-      showError(result);
+    const plan = await getPlan(a.id);
+    btn.disabled = false;
+
+    if (typeof plan === "string") {
+      showError(plan);
       return;
     }
+    if (plan.zones.length === 0) {
+      showError(`${plan.campus}還沒有停車區，請先到車位設定新增`);
+      return;
+    }
+
+    approving = { app: a, plan, picks: structuredClone(plan.suggestion) };
+    const range = a.startDate === a.endDate ? md(a.startDate) : `${md(a.startDate)}–${md(a.endDate)}`;
+    approveTarget.textContent = `${a.applicantName} · ${a.eventName} · ${a.area} · ${range} · ${plan.vehicles.length} 台車`;
+    approveError.hidden = true;
+
+    applyAll.replaceChildren(new Option("全部套用同一停車區", ""), ...plan.zones.map((z) => new Option(z.name, z.id)));
+    renderAllocation();
+    approveDialog.showModal();
+  }
+
+  // 照目前的選擇，找出這天哪幾台車超出停車區的車位(依車輛順序，超過剩餘數的才算)
+  function overflowOn(date) {
+    const left = { ...approving.plan.remaining[date] };
+    return approving.picks[date].map((zid) => {
+      left[zid] -= 1;
+      return left[zid] < 0;
+    });
+  }
+
+  // 停車區在這筆之前的狀況：剩 N / 已滿 / 超出 N
+  const zoneState = (n) => (n > 0 ? `剩 ${n}` : n === 0 ? "已滿" : `超出 ${-n}`);
+
+  function renderAllocation() {
+    const { plan, picks } = approving;
+    const need = plan.vehicles.length;
+
+    // 上方每天的狀況：整個校區在這筆之前還剩幾位
+    const shortages = [];
+    daySummary.replaceChildren();
+    plan.dates.forEach((date) => {
+      const before = Object.values(plan.remaining[date]).reduce((s, n) => s + n, 0);
+      const lack = need - Math.max(0, before);
+      if (lack > 0) shortages.push(`${md(date)} 缺 ${lack} 位`);
+
+      const state = before > 0 ? `剩 ${before} 位` : before === 0 ? "已滿" : `超出 ${-before}`;
+      const box = el("div", "day-box" + (lack > 0 ? " short" : ""));
+      box.append(el("b", "", dayLabel(date)), el("span", "", `${state}，需要 ${need}`));
+      daySummary.appendChild(box);
+    });
+
+    approveAlert.hidden = shortages.length === 0;
+    approveAlert.textContent = `⚠ 車位不足：${shortages.join("、")}`;
+    approveSubmit.textContent = shortages.length ? "仍要通過" : "通過";
+    approveSubmit.classList.toggle("over", shortages.length > 0);
+
+    // 車輛 × 日期 的表格，每一格選停車區
+    allocTable.replaceChildren();
+    const head = el("tr");
+    head.appendChild(el("th", "", "車輛"));
+    plan.dates.forEach((date) => head.appendChild(el("th", "", dayLabel(date))));
+    allocTable.appendChild(el("thead")).appendChild(head);
+
+    const body = el("tbody");
+    const overflow = Object.fromEntries(plan.dates.map((d) => [d, overflowOn(d)]));
+    plan.vehicles.forEach((v, i) => {
+      const tr = el("tr");
+      const carCell = el("td");
+      carCell.append(el("span", "plate", v.plateNo), el("span", "car-name", v.driverName));
+      tr.appendChild(carCell);
+
+      plan.dates.forEach((date) => {
+        const select = el("select", "zone-select");
+        select.setAttribute("aria-label", `${v.plateNo} ${md(date)} 停車區`);
+        plan.zones.forEach((z) => {
+          select.appendChild(new Option(`${z.name}（${zoneState(plan.remaining[date][z.id])}）`, z.id));
+        });
+        select.value = picks[date][i];
+        if (overflow[date][i]) select.classList.add("bad"); // 這台車排不進這區
+        select.addEventListener("change", () => {
+          picks[date][i] = select.value;
+          renderAllocation();
+        });
+
+        const td = el("td");
+        td.appendChild(select);
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    allocTable.appendChild(body);
+  }
+
+  applyAll.addEventListener("change", () => {
+    if (!applyAll.value) return;
+    approving.plan.dates.forEach((date) => approving.picks[date].fill(applyAll.value));
+    applyAll.value = "";
+    renderAllocation();
+  });
+
+  approveCancel.addEventListener("click", () => approveDialog.close());
+
+  approveForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    approveSubmit.disabled = true;
+    const result = await review(approving.app.id, "approve", "", approving.picks);
+    approveSubmit.disabled = false;
+
+    if (result !== true) {
+      approveError.textContent = result;
+      approveError.hidden = false;
+      return;
+    }
+    approveDialog.close();
     errorMsg.hidden = true;
     loadApplications();
-  }
+  });
 
   // 退回：打開對話框填理由
   let rejectingId = null;

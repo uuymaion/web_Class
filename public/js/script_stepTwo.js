@@ -5,6 +5,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const maxVehicle = 10;
   const vehicleList = document.getElementById("vehicleList");
   const vehicleCountEl = document.getElementById("vehicleCount");
+  const spotWarn = document.getElementById("spotWarn");
+  let spotDays = []; // 第一頁選的日期每天剩幾位
 
   // 更新車輛數
   function updateCount() {
@@ -19,7 +21,35 @@ document.addEventListener("DOMContentLoaded", () => {
     vehicleCountEl.textContent = count;
     addVehicleBtn.style.display = count >= maxVehicle ? "none" : "";
     // 超過十輛addVehicleBtn會"none"也就是消失
+    renderSpotWarn(count);
   }
+
+
+  // 車輛數比那天剩的車位多，就列出那幾天
+  function renderSpotWarn(count) {
+    const short = spotDays.filter((d) => d.left < count);
+    spotWarn.textContent = short
+      .map((d) => `${Number(d.date.slice(5, 7))}/${Number(d.date.slice(8))} ${d.left === 0 ? "已滿" : `剩 ${d.left} 位`}`)
+      .join("、");
+    spotWarn.hidden = short.length === 0;
+  }
+
+  // 用第一頁的校區和日期查剩餘車位
+  async function loadSpotDays() {
+    const step1 = JSON.parse(sessionStorage.getItem("step1Data") || "null");
+    if (!step1 || !step1.area || !step1.startDate || !step1.endDate) return;
+    try {
+      const query = new URLSearchParams({ campus: step1.area, start: step1.startDate, end: step1.endDate });
+      const res = await fetch(`/api/parking/remaining?${query}`);
+      const data = await res.json();
+      if (!data.ok) return;
+      spotDays = data.days;
+      renderSpotWarn(vehicleList.querySelectorAll(".vehicle-group").length);
+    } catch (err) {
+      // 抓不到就不顯示提醒，不影響送出
+    }
+  }
+  loadSpotDays();
 
   // 新增：把畫面上所有 .vehicle-group 的資料收集成陣列
   function collectVehicleData() {

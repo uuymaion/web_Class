@@ -47,9 +47,29 @@ document.addEventListener("DOMContentLoaded", () => {
   // 展開後的一格資料(標題在上、內容在下)
   const infoItem = (label, value) => `<div class="info-item"><span>${label}</span>${value || "—"}</div>`;
 
-  // 一台車：車牌外框 + 駕駛人 + 手機
-  const carRow = (v) =>
-    `<div class="car-row"><span class="plate">${esc(v.plateNo)}</span><span class="car-driver">${esc(v.driverName)}</span><span class="car-phone">${fmtPhone(v.driverPhone)}</span></div>`;
+  // 一台車：車牌 + 駕駛人(下一行是手機) + 右邊停車區
+  // 整段都停同一區就直接寫區名；有換區的寫「N 處」，點開才看每天停哪
+  const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+  function carRow(v, p) {
+    const spans = p ? p.spans : []; // 申請通過才有停車位置
+    const main =
+      `<span class="plate">${esc(v.plateNo)}</span>` +
+      `<span class="car-driver">${esc(v.driverName)}<small>${fmtPhone(v.driverPhone)}</small></span>`;
+
+    if (spans.length <= 1) {
+      const zone = spans.length ? `<span class="car-zone">${esc(spans[0].zone)}</span>` : "";
+      return `<div class="car-row">${main}${zone}</div>`;
+    }
+
+    const lines = spans
+      .map((s) => {
+        const days = s.from === s.to ? md(s.from) : `${md(s.from)}~${md(s.to)}`;
+        return `<div class="park-line"><span>${days}</span><span>${esc(s.zone)}</span></div>`;
+      })
+      .join("");
+    return `<details class="car-more"><summary class="car-row">${main}<span class="car-zone">${spans.length} 處</span></summary>${lines}</details>`;
+  }
+  
   // 把資料 POST 給後端，回傳 { ok, data }
   async function post(url, body) {
     try {
@@ -104,7 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ${infoItem("主管email", esc(a.supervisorEmail))}
       </div>
       <h3 class="detail-title">車輛 ${vehicles.length} 台</h3>
-      <div class="car-list">${vehicles.map(carRow).join("")}</div>
+      <div class="car-list">${vehicles.map((v, i) => carRow(v, a.parking?.[i])).join("")}</div>
       <p class="card-note">*編輯並重新送審會新增一筆申請，原本的資料不會自動刪除</p>
       <div class="action-row">
         <button type="button" class="action-btn action-edit" data-action="edit">編輯並重新送審</button>
@@ -127,7 +147,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ${infoItem("活動日期", dateRange(a))}
       </div>
       <h3 class="detail-title">我的車輛</h3>
-      <div class="car-list">${vehicles.map(carRow).join("")}</div>`;
+      <div class="car-list">${vehicles.map((v, i) => carRow(v, a.parking?.[i])).join("")}</div>`;
 
     return itemHtml(a, detail, `${esc(a.area)} · 登記人 ${esc(a.applicantName)}`);
   }

@@ -43,6 +43,24 @@
   cursor: pointer;
 }
 
+/* 頂端列的頁面連結：目前所在的頁面加底線 */
+.admin-nav {
+  padding: 12px 0;
+  color: #ffffff;
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.admin-nav:hover {
+  opacity: 1;
+}
+
+.admin-nav.current {
+  opacity: 1;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
 /* ---------- 主要內容 ---------- */
 .admin-main {
   max-width: 1200px;
@@ -464,4 +482,284 @@
   font-size: 12px;
   font-weight: 700;
   color: #b45309;
+}
+
+
+/* ---------- 通過時的車位分配視窗 ---------- */
+.approve-dialog {
+  width: min(780px, 94vw);
+  padding: 22px 24px;
+  border: none;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  background: var(--card-bg);
+  color: var(--text-primary);
+}
+
+.approve-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.approve-target {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* 每天的狀況 */
+.day-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.day-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f4f6f3;
+  text-align: center;
+  font-size: 13px;
+}
+
+.day-box b {
+  display: block;
+  font-size: 14px;
+}
+
+.day-box.short {
+  background: #fbeae7;
+  color: #a93226;
+}
+
+.approve-alert {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fbeae7;
+  color: #a93226;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* 車輛 × 日期 表格；日期多的時候可以左右捲 */
+.alloc-scroll {
+  overflow-x: auto;
+}
+
+.alloc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.alloc-table th {
+  padding: 8px 6px;
+  border-bottom: 1px solid #dde3df;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.alloc-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid #eef0eb;
+  white-space: nowrap;
+}
+
+.alloc-table .plate {
+  margin-right: 6px;
+  padding: 0 5px;
+  border: 1.5px solid #333;
+  border-radius: 4px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.zone-select,
+.apply-all {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid #c9c9c9;
+  border-radius: var(--radius-input);
+  background: var(--input-bg);
+  font: inherit;
+  font-size: 13px;
+}
+
+.zone-select.bad {
+  border-color: #d93025;
+  background: #fff5f4;
+  color: #a93226;
+}
+
+.approve-dialog .admin-error {
+  margin-top: 10px;
+}
+
+.approve-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* 車位不足時，通過按鈕變紅色的「仍要通過」 */
+.action-btn.approve.over {
+  background: #a93226;
+  border-color: #a93226;
+}
+
+/* ---------- 車位總覽 ---------- */
+.cap-card {
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow);
+}
+
+.cap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.cap-range {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cap-arrow,
+.cap-today {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #b7c2bc;
+  border-radius: var(--radius-input);
+  box-shadow: none;
+  background: var(--input-bg);
+  font: inherit;
+  font-size: 14px;
+  color: #444;
+  cursor: pointer;
+}
+
+.cap-label {
+  padding: 2px;
+  border: none;
+  border-bottom: 1px dashed #999;
+  box-shadow: none;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+/* 選日期用的 input 藏起來，按中間的日期才會跳出日曆 */
+.cap-date {
+  position: absolute;
+  left: 40px;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cap-unit {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.cap-scroll {
+  overflow-x: auto;
+}
+
+.cap-grid {
+  display: grid;
+  gap: 4px;
+  min-width: 760px;
+  font-size: 12px;
+}
+
+.cap-day {
+  padding: 4px 0;
+  text-align: center;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cap-campus {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cap-cell {
+  padding: 6px 4px;
+  border-radius: 6px;
+  text-align: center;
+  cursor: default;
+}
+
+.cap-cell b {
+  display: block;
+  font-size: 13px;
+}
+
+.cap-cell.ok   { background: #e1efe7; color: #1f5a3c; }
+.cap-cell.low  { background: #fdf1dc; color: #8a4b06; }
+.cap-cell.full { background: #fbeae7; color: #a93226; }
+.cap-cell.over { background: #a93226; color: #ffffff; }
+
+.cap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.cap-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.lg-ok   { background: #e1efe7; }
+.lg-low  { background: #fdf1dc; }
+.lg-full { background: #fbeae7; }
+.lg-over { background: #a93226; }
+
+.cap-empty {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* 列表裡：審查中而且通過後車位會不夠 */
+.short-tag {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #a93226;
+}
+/* 車輛表格的停車位置 */
+.park-cell {
+  font-weight: 600;
+  color: var(--accent);
 }
