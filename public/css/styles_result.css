@@ -196,20 +196,29 @@
   font-size: 13px;
 }
 
-/* 車牌外框 */
+/* 車牌：等寬字，不加外框 */
 .plate {
-  padding: 1px 6px;
-  border: 1.5px solid #333;
-  border-radius: 4px;
-  background: #fff;
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-weight: 700;
 }
 
-.car-phone {
+/* 駕駛人，手機在下一行 */
+.car-driver {
+  display: flex;
+  flex-direction: column;
+}
+
+.car-driver small {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* 右邊的停車區 */
+.car-zone {
   margin-left: auto;
   font-size: 12px;
-  color: var(--text-secondary);
+  font-weight: 600;
+  color: var(--accent);
 }
 
 .card-note {
@@ -296,34 +305,51 @@
   padding: 0 24px;
 }
 
-/* 停車位置：線條表格 */
-.park-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+/* 有換停車區的車：點開看每天停哪 */
+.car-more {
+  border-radius: 8px;
+  background: #f5f7f4;
 }
 
-.park-table th {
-  padding: 0 0 6px;
-  text-align: left;
-  font-size: 11px;
-  font-weight: 400;
+.car-more summary {
+  cursor: pointer;
+  list-style: none; /* 拿掉預設的三角形 */
+}
+
+.car-more summary::-webkit-details-marker {
+  display: none; /* Safari 的三角形要另外拿掉 */
+}
+
+.car-more .car-zone::after {
+  content: "›";
+  display: inline-block;
+  margin-left: 4px;
+  transform: rotate(90deg);
+  transition: transform 0.2s;
+}
+
+.car-more[open] .car-zone::after {
+  transform: rotate(-90deg);
+}
+
+.park-line {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 10px;
+  padding: 6px 0;
+  border-top: 1px solid #e4e6e2;
+  font-size: 12px;
+}
+
+.park-line span:first-child {
   color: var(--text-secondary);
-  border-bottom: 1px solid #e4e6e2;
 }
 
-.park-table td {
-  padding: 7px 0;
-}
-
-.park-table tr.first td {
-  border-top: 1px solid #eef0ec; /* 換一台車才畫線 */
-}
-
-.park-table tbody tr:first-child td {
-  border-top: none;
-}
-
-.park-table td:last-child {
+.park-line span:last-child {
   font-weight: 600;
+  color: var(--accent);
+}
+
+.park-line:last-child {
+  padding-bottom: 8px;
 }
