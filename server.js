@@ -340,12 +340,21 @@ app.post("/api/admin/applications/:id/review", requireAdmin, (req, res) => {
     return res.status(409).json({ ok: false, message: "這筆申請目前不能審核，請重新整理列表" });
   }
 
+  // 通過時要一起送每台車每天停哪個停車區
+  let allocation = null;
+  if (action === "approve") {
+    allocation = checkAllocation(application, req.body?.allocation);
+    if (typeof allocation === "string") return res.status(400).json({ ok: false, message: allocation });
+  }
+
   application.status = newStatus;
   application.reviewedAt = new Date().toISOString();
   if (action === "reject") {
     application.rejectReason = reason;
+    delete application.allocation;
   } else {
     delete application.rejectReason;
+    application.allocation = allocation;
   }
   save(list);
 
@@ -482,6 +491,99 @@ app.delete("/api/admin/parking/overrides/:id", requireAdmin, (req, res) => {
   saveParking(p);
   res.json({ ok: true });
 });
+
+// ---------- 車位計算 ----------
+
+// start ~ end 之間的每一天("YYYY-MM-DD")
+const datesBetween = (start, end) => {
+  const out = [];
+  if (!isDateStr(start) || !isDateStr(end) || end < start) return out;
+  const d = new Date(`${start}T00:00:00Z`); // 用 UTC 算日期，才不會被時區影響差一天
+  while (out.length < 366) {
+    const day = d.toISOString().slice(0, 10);
+    out.push(day);
+    if (day >= end) break;
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return out;
+};
+
+// 某停車區某天可借幾位(那天有特定日期調整就用調整後的固定車位)
+const zoneCapacity = (p, zone, date) => {
+  const o = p.overrides.find((x) => x.zoneId === zone.id && x.date === date);
+  return Math.max(0, zone.total - (o ? o.fixed : zone.fixed));
+};
+
+// 某校區某天每個停車區還剩幾位(負的 = 超出)；excludeId 是正在審核的那筆，不算進去
+const remainingOn = (p, apps, campus, date, excludeId) => {
+  const used = {};
+  apps.forEach((a) => {
+    if (a.status !== "申請通過" || String(a.id) === String(excludeId)) return;
+    (a.allocation?.[date] || []).forEach((zid) => {
+      used[zid] = (used[zid] || 0) + 1;
+    });
+  });
+
+  const rem = {};
+  p.zones
+    .filter((z) => z.campus === campus)
+    .forEach((z) => {
+      rem[z.id] = zoneCapacity(p, z, date) - (used[z.id] || 0);
+    });
+  return rem;
+};
+
+// 檢查通過時送來的車位分配；沒問題回傳整理好的分配，有問題回傳錯誤訊息
+const checkAllocation = (a, input) => {
+  const zoneIds = loadParking().zones.filter((z) => z.campus === a.area).map((z) => z.id);
+  if (zoneIds.length === 0) return `${a.area}還沒有停車區，請先到車位設定新增`;
+
+  const count = (a.vehicles || []).length;
+  const out = {};
+  for (const date of datesBetween(a.startDate, a.endDate)) {
+    const ids = Array.isArray(input?.[date]) ? input[date].map(str) : [];
+    if (ids.length !== count || ids.some((id) => !zoneIds.includes(id))) {
+      return "車位分配不完整，請重新整理再試";
+    }
+    out[date] = ids;
+  }
+  return out;
+};
+
+// 通過前的分配建議：每天每個停車區剩幾位，以及系統建議每台車停哪裡
+app.get("/api/admin/applications/:id/plan", requireAdmin, (req, res) => {
+  const apps = load();
+  const a = apps.find((x) => String(x.id) === req.params.id);
+  if (!a) return res.status(404).json({ ok: false, message: "找不到這筆申請" });
+
+  const p = loadParking();
+  const zones = p.zones.filter((z) => z.campus === a.area).map((z) => ({ id: z.id, name: z.name }));
+  const dates = datesBetween(a.startDate, a.endDate);
+  const vehicles = (a.vehicles || []).map((v) => ({ plateNo: v.plateNo, driverName: v.driverName }));
+
+  const remaining = {};
+  const suggestion = {};
+  let prev = [];
+  dates.forEach((date) => {
+    const rem = remainingOn(p, apps, a.area, date, a.id);
+    remaining[date] = { ...rem };
+
+    // 每台車：前一天停的地方還有位子就繼續停，不然挑剩最多的停車區
+    suggestion[date] = vehicles.map((_, i) => {
+      if (zones.length === 0) return "";
+      const zid =
+        prev[i] && rem[prev[i]] > 0
+          ? prev[i]
+          : zones.reduce((best, z) => (rem[z.id] > rem[best] ? z.id : best), zones[0].id);
+      rem[zid] -= 1;
+      return zid;
+    });
+    prev = suggestion[date];
+  });
+
+  res.json({ ok: true, campus: a.area, dates, zones, vehicles, remaining, suggestion });
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, (err) => {
   if (err) {

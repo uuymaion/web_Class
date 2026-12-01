@@ -22,6 +22,17 @@ document.addEventListener("DOMContentLoaded", () => {
   const rejectCancel = document.getElementById("rejectCancel");
   const rejectSubmit = document.getElementById("rejectSubmit");
 
+  const approveDialog = document.getElementById("approveDialog");
+  const approveForm = document.getElementById("approveForm");
+  const approveTarget = document.getElementById("approveTarget");
+  const daySummary = document.getElementById("daySummary");
+  const approveAlert = document.getElementById("approveAlert");
+  const allocTable = document.getElementById("allocTable");
+  const approveError = document.getElementById("approveError");
+  const approveCancel = document.getElementById("approveCancel");
+  const applyAll = document.getElementById("applyAll");
+  const approveSubmit = document.getElementById("approveSubmit");
+
   const STATUS_TABS = ["全部", "審查中", "申請通過", "已退回", "已取消", "已過期"];
   const GROUP_TITLES = ["審查中", "申請通過", "已過期 / 已取消 / 已退回"];
   const SOON_DAYS = 5; // 審查中的申請，開始日期在幾天內要提醒
@@ -332,7 +343,7 @@ document.addEventListener("DOMContentLoaded", () => {
     box.appendChild(table);
   }
     // 送出審核；成功回傳 true，失敗回傳錯誤訊息
-  async function review(id, action, reason = "") {
+  async function review(id, action, reason = "", allocation = null) {
     try {
       const res = await fetch(`/api/admin/applications/${id}/review`, {
         method: "POST",
@@ -340,7 +351,7 @@ document.addEventListener("DOMContentLoaded", () => {
           "Content-Type": "application/json",
           Authorization: "Bearer " + token,
         },
-        body: JSON.stringify({ action, reason }),
+        body: JSON.stringify({ action, reason, allocation }),
       });
       if (res.status === 401) {
         goLogin();
@@ -355,18 +366,152 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // 通過：先確認，避免誤按
+  // ---------- 通過：分配車位 ----------
+
+  let approving = null; // { app, plan, picks }；picks[日期] = 每台車選的停車區 id
+
+  const WEEK = "日一二三四五六";
+  const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+  const dayLabel = (d) => `${md(d)} (${WEEK[new Date(`${d}T00:00:00`).getDay()]})`;
+
+  // 向 server 拿分配建議；成功回傳資料，失敗回傳錯誤訊息
+  async function getPlan(id) {
+    try {
+      const res = await fetch(`/api/admin/applications/${id}/plan`, {
+        headers: { Authorization: "Bearer " + token },
+      });
+      if (res.status === 401) {
+        goLogin();
+        return "請先登入";
+      }
+      const data = await res.json().catch(() => ({}));
+      return res.ok ? data : data.message || "無法取得車位資料";
+    } catch (err) {
+      return "無法連線到 server，請確認 server 已啟動";
+    }
+  }
+
+  // 按「通過」：打開分配視窗，系統先填好建議
   async function approve(a, btn) {
-    if (!confirm(`確定要通過「${a.applicantName}／${a.eventName}」的申請嗎？`)) return;
     btn.disabled = true;
-    const result = await review(a.id, "approve");
-    if (result !== true) {
-      btn.disabled = false;
-      showError(result);
+    const plan = await getPlan(a.id);
+    btn.disabled = false;
+
+    if (typeof plan === "string") {
+      showError(plan);
       return;
     }
+    if (plan.zones.length === 0) {
+      showError(`${plan.campus}還沒有停車區，請先到車位設定新增`);
+      return;
+    }
+
+    approving = { app: a, plan, picks: structuredClone(plan.suggestion) };
+    const range = a.startDate === a.endDate ? md(a.startDate) : `${md(a.startDate)}–${md(a.endDate)}`;
+    approveTarget.textContent = `${a.applicantName} · ${a.eventName} · ${a.area} · ${range} · ${plan.vehicles.length} 台車`;
+    approveError.hidden = true;
+
+    applyAll.replaceChildren(new Option("全部套用同一停車區", ""), ...plan.zones.map((z) => new Option(z.name, z.id)));
+    renderAllocation();
+    approveDialog.showModal();
+  }
+
+  // 照目前的選擇，找出這天哪幾台車超出停車區的車位(依車輛順序，超過剩餘數的才算)
+  function overflowOn(date) {
+    const left = { ...approving.plan.remaining[date] };
+    return approving.picks[date].map((zid) => {
+      left[zid] -= 1;
+      return left[zid] < 0;
+    });
+  }
+
+  // 停車區在這筆之前的狀況：剩 N / 已滿 / 超出 N
+  const zoneState = (n) => (n > 0 ? `剩 ${n}` : n === 0 ? "已滿" : `超出 ${-n}`);
+
+  function renderAllocation() {
+    const { plan, picks } = approving;
+    const need = plan.vehicles.length;
+
+    // 上方每天的狀況：整個校區在這筆之前還剩幾位
+    const shortages = [];
+    daySummary.replaceChildren();
+    plan.dates.forEach((date) => {
+      const before = Object.values(plan.remaining[date]).reduce((s, n) => s + n, 0);
+      const lack = need - Math.max(0, before);
+      if (lack > 0) shortages.push(`${md(date)} 缺 ${lack} 位`);
+
+      const state = before > 0 ? `剩 ${before} 位` : before === 0 ? "已滿" : `超出 ${-before}`;
+      const box = el("div", "day-box" + (lack > 0 ? " short" : ""));
+      box.append(el("b", "", dayLabel(date)), el("span", "", `${state}，需要 ${need}`));
+      daySummary.appendChild(box);
+    });
+
+    approveAlert.hidden = shortages.length === 0;
+    approveAlert.textContent = `⚠ 車位不足：${shortages.join("、")}`;
+    approveSubmit.textContent = shortages.length ? "仍要通過" : "通過";
+    approveSubmit.classList.toggle("over", shortages.length > 0);
+
+    // 車輛 × 日期 的表格，每一格選停車區
+    allocTable.replaceChildren();
+    const head = el("tr");
+    head.appendChild(el("th", "", "車輛"));
+    plan.dates.forEach((date) => head.appendChild(el("th", "", dayLabel(date))));
+    allocTable.appendChild(el("thead")).appendChild(head);
+
+    const body = el("tbody");
+    const overflow = Object.fromEntries(plan.dates.map((d) => [d, overflowOn(d)]));
+    plan.vehicles.forEach((v, i) => {
+      const tr = el("tr");
+      const carCell = el("td");
+      carCell.append(el("span", "plate", v.plateNo), el("span", "car-name", v.driverName));
+      tr.appendChild(carCell);
+
+      plan.dates.forEach((date) => {
+        const select = el("select", "zone-select");
+        select.setAttribute("aria-label", `${v.plateNo} ${md(date)} 停車區`);
+        plan.zones.forEach((z) => {
+          select.appendChild(new Option(`${z.name}（${zoneState(plan.remaining[date][z.id])}）`, z.id));
+        });
+        select.value = picks[date][i];
+        if (overflow[date][i]) select.classList.add("bad"); // 這台車排不進這區
+        select.addEventListener("change", () => {
+          picks[date][i] = select.value;
+          renderAllocation();
+        });
+
+        const td = el("td");
+        td.appendChild(select);
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    allocTable.appendChild(body);
+  }
+
+  applyAll.addEventListener("change", () => {
+    if (!applyAll.value) return;
+    approving.plan.dates.forEach((date) => approving.picks[date].fill(applyAll.value));
+    applyAll.value = "";
+    renderAllocation();
+  });
+
+  approveCancel.addEventListener("click", () => approveDialog.close());
+
+  approveForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    approveSubmit.disabled = true;
+    const result = await review(approving.app.id, "approve", "", approving.picks);
+    approveSubmit.disabled = false;
+
+    if (result !== true) {
+      approveError.textContent = result;
+      approveError.hidden = false;
+      return;
+    }
+    approveDialog.close();
     errorMsg.hidden = true;
     loadApplications();
-  }
+  });
 
   // 退回：打開對話框填理由
   let rejectingId = null;
