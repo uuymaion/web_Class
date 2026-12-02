@@ -122,19 +122,26 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 已經存在的停車區：總車位、固定車位改完就自動儲存
+  // 已經存在的停車區：名稱、總車位、固定車位改完就自動儲存
   function zoneRow(z) {
     const tr = el("tr");
+    const name = el("input");
+    name.type = "text";
+    name.value = z.name;
+    name.setAttribute("aria-label", "停車區名稱");
     const total = numberInput(z.total, `${z.name}總車位`);
     const fixed = numberInput(z.fixed, `${z.name}固定車位`);
 
     const save = async () => {
-      await api("PUT", `/api/admin/parking/zones/${z.id}`, { total: total.value, fixed: fixed.value });
+      await api("PUT", `/api/admin/parking/zones/${z.id}`, { name: name.value, total: total.value, fixed: fixed.value });
       loadAll(); // 成功或失敗都重抓，失敗的話數字會變回原本的
     };
+    name.addEventListener("change", save);
     total.addEventListener("change", save);
     fixed.addEventListener("change", save);
 
+    const tdName = el("td");
+    tdName.appendChild(name);
     const tdTotal = el("td");
     tdTotal.appendChild(total);
     const tdFixed = el("td");
@@ -146,8 +153,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (await api("DELETE", `/api/admin/parking/zones/${z.id}`)) loadAll();
       })
     );
-
-    tr.append(el("td", "", z.name), tdTotal, tdFixed, el("td", "available", String(available(z))), tdDel);
+    
+    tr.append(tdName, tdTotal, tdFixed, el("td", "available", String(available(z))), tdDel);
     return tr;
   }
 
