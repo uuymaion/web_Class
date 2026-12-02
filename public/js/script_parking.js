@@ -124,7 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 已經存在的停車區：名稱、總車位、固定車位改完就自動儲存
   function zoneRow(z) {
-    const tr = el("tr");
+    const tr = el("tr", "zone-row");
     const name = el("input");
     name.type = "text";
     name.value = z.name;
@@ -153,7 +153,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (await api("DELETE", `/api/admin/parking/zones/${z.id}`)) loadAll();
       })
     );
-    
+
     tr.append(tdName, tdTotal, tdFixed, el("td", "available", String(available(z))), tdDel);
     return tr;
   }

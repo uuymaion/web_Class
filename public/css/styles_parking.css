@@ -35,9 +35,10 @@
   font-size: 14px;
 }
 
-.zone-table th:nth-child(1) { width: 28%; }
-.zone-table th:nth-child(2) { width: 20%; }
-.zone-table th:nth-child(3) { width: 22%; }
+.zone-table th:nth-child(1) { width: 40%; }
+.zone-table th:nth-child(2) { width: 16%; }
+.zone-table th:nth-child(3) { width: 18%; }
+.zone-table th:nth-child(4) { width: 14%; }
 
 .zone-table th {
   padding: 8px 10px;
@@ -92,8 +93,45 @@
   outline-offset: 2px;
 }
 
+/* 已經存在的停車區：平常看起來是一般文字，滑過出現淡框，點進去才是輸入框 */
+.zone-row input {
+  height: 30px;
+  margin-left: -9px; /* 框線拿掉後，文字跟表頭對齊 */
+  padding: 0 8px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 15px;
+}
+
+.zone-row input:hover {
+  border-color: #d3d7d1;
+}
+
+.zone-row input:focus {
+  border-color: var(--accent);
+  background: var(--input-bg);
+  outline: none;
+}
+
+.zone-row input[type="number"] {
+  width: 72px;
+  -moz-appearance: textfield; /* Firefox：拿掉數字框的上下箭頭 */
+}
+
+.zone-row input[type="number"]::-webkit-inner-spin-button,
+.zone-row input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none; /* Chrome、Safari：拿掉上下箭頭 */
+  margin: 0;
+}
+
+.zone-row td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
 .available {
   font-weight: 700;
+  color: var(--accent);
 }
 
 /* 文字按鈕：刪除、儲存、取消 */
