@@ -287,14 +287,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const left = day.capacity - day.used;
         let kind = "ok";
         let note = `剩 ${left}`;
-        if (left < 0) [kind, note] = ["over", `超出 ${-left}`];
+        if (day.zones.length === 0) [kind, note] = ["none", "未設定"]; // 這個校區還沒有停車區
+        else if (left < 0) [kind, note] = ["over", `超出 ${-left}`];
         else if (left === 0) [kind, note] = ["full", "已滿"];
         else if (left <= 3) kind = "low";
 
         const cell = el("div", `cap-cell ${kind}`);
-        cell.append(el("b", "", `${day.used}/${day.capacity}`), el("span", "", note));
-        // 滑鼠停在格子上，顯示各停車區的明細
-        cell.title = day.zones.map((z) => `${z.name}　${z.used}/${z.capacity}`).join("\n") || "沒有停車區";
+        cell.appendChild(el("b", "", note)); // 只顯示剩幾位，已核准幾台放在滑鼠提示裡
+        cell.title = day.zones.map((z) => `${z.name}　已核准 ${z.used} / 可借 ${z.capacity}`).join("\n") || "沒有停車區";
         capGrid.appendChild(cell);
       });
     });
