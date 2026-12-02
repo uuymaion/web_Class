@@ -365,7 +365,15 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function formatTime(iso) {
-    return iso ? new Date(iso).toLocaleString("zh-TW", { hour12: false }) : "—";
+    if (!iso) return "—";
+    return new Date(iso).toLocaleString("zh-TW", {
+      hour12: false,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }); // 不顯示秒數
   }
 
   function fillDetail(box, d) {
@@ -384,8 +392,8 @@ document.addEventListener("DOMContentLoaded", () => {
         ["Email", d.supervisorEmail],
       ]],
       ["審核紀錄", [
-        ["申請時間", formatTime(d.createdAt)],
-        ["審核時間", d.reviewedAt ? formatTime(d.reviewedAt) : "尚未審核"],
+        ["申請", formatTime(d.createdAt)],
+        ["審核", d.reviewedAt ? formatTime(d.reviewedAt) : "尚未審核"],
         ...(d.rejectReason ? [["退回理由", d.rejectReason]] : []),
       ]],
     ];
@@ -401,19 +409,18 @@ document.addEventListener("DOMContentLoaded", () => {
       card.appendChild(list);
       info.appendChild(card);
       });
-    box.appendChild(info);
-
-    // 下半部：左邊車輛清單、右邊備註
+    // 全部放在同一張卡片裡，上排聯絡資料、下排左邊車輛右邊備註，中間用細線分開
     const lower = el("div", "detail-lower");
     lower.append(vehicleSection(d), noteSection(d));
-    box.appendChild(lower);
+    const panel = el("div", "detail-panel");
+    panel.append(info, lower);
+    box.appendChild(panel);
   }
-
   // 車輛清單
   function vehicleSection(d) {
     const wrap = el("div", "detail-cars");
     const vehicles = d.vehicles || [];
-    wrap.appendChild(el("div", "detail-title", `車輛 ${vehicles.length} 台`));
+    // wrap.appendChild(el("div", "detail-title", `車輛 ${vehicles.length} 台`));
     if (vehicles.length === 0) {
       wrap.appendChild(el("p", "cell-sub", "沒有車輛資料"));
       return wrap;
@@ -422,7 +429,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const table = el("table", "vehicle-table");
     const head = el("tr");
     const parking = d.parking || null; // 申請通過才有停車位置
-    ["#", "車牌", "駕駛人", "駕駛人電話", ...(parking ? ["停車位置"] : [])].forEach((t) =>
+    ["車牌", "駕駛人", "電話", ...(parking ? ["停車位置"] : [])].forEach((t) =>
       head.appendChild(el("th", "", t))
     );
     table.appendChild(el("thead")).appendChild(head);
@@ -430,9 +437,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const body = el("tbody");
     vehicles.forEach((v, i) => {
       const tr = el("tr");
-      [String(i + 1), v.plateNo, v.driverName, v.driverPhone].forEach((t) =>
-        tr.appendChild(el("td", "", t || "—"))
-      );
+      tr.appendChild(el("td", "plate", v.plateNo || "—"));
+      [v.driverName, v.driverPhone].forEach((t) => tr.appendChild(el("td", "", t || "—")));
       if (parking) tr.appendChild(parkingCell(parking[i]));
       body.appendChild(tr);
     });
@@ -442,7 +448,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   // 備註：申請人寫的(有才顯示) + 管理員自己的(可以改)
   function noteSection(d) {
-    const wrap = el("section", "detail-group note-group");
+    const wrap = el("section", "note-group");
 
     if (d.note) {
       wrap.append(el("h3", "detail-group-title", "申請人備註"), el("p", "note-text", d.note));
@@ -494,6 +500,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function parkingCell(p) {
     const td = el("td", "park-cell");
     const spans = p ? p.spans : [];
+    if (spans.length === 0 || spans.every((s) => s.zone === "未指定")) td.classList.add("miss"); // 沒分配到就用灰色
     if (spans.length === 0) td.textContent = "—";
     else if (spans.length === 1) td.textContent = spans[0].zone;
     else {
