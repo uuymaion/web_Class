@@ -371,41 +371,53 @@
   font-size: 14px;
 }
 
-/* 三張聯絡資料小卡片 */
-.detail-groups {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  max-width: 960px;
-  margin-bottom: 20px;
-}
-
-.detail-group {
-  padding: 14px 16px;
-  border-radius: 8px;
+/* 展開後的整張卡片 */
+.detail-panel {
+  max-width: 1100px;
+  padding: 18px 22px;
+  border-radius: 10px;
   background: var(--card-bg);
 }
 
+/* 上排三欄聯絡資料，欄跟欄之間一條直線 */
+.detail-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #e6e9e5;
+}
+
+.detail-group {
+  padding: 0 20px;
+  border-left: 1px solid #e6e9e5;
+}
+
+.detail-group:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+
+/* 小標題：灰色小字，不搶內容 */
 .detail-group-title {
-  margin: 0 0 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #eef0eb;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--accent);
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
 }
 
 /* 每一列：左邊標題固定寬度、右邊內容，上下對齊 */
 .detail-list {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: baseline; /* 左邊標題字比較小，用文字底線對齊 */
   gap: 6px 12px;
   margin: 0;
 }
 
 .detail-list dt {
   font-size: 13px;
-  color: var(--text-secondary);
+  color: #9a9f9b;
 }
 
 .detail-list dd {
@@ -420,28 +432,30 @@
 
 .vehicle-table {
   width: 100%;
-  max-width: 640px;
   border-collapse: collapse;
-  background: var(--card-bg);
-  border-radius: 8px;
-  overflow: hidden;
 }
 
 .vehicle-table th,
 .vehicle-table td {
-  padding: 8px 12px;
-  border-bottom: 1px solid #eef0eb;
+  padding: 8px 12px 8px 0;
+  border-top: 1px solid #eef0eb;
   text-align: left;
+  vertical-align: baseline; /* 每格用文字底線對齊，字大小不同也不會高低不一 */
 }
 
 .vehicle-table th {
-  font-size: 13px;
-  font-weight: 500;
+  padding-top: 0;
+  border-top: none;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--text-secondary);
 }
 
-.vehicle-table tbody tr:last-child td {
-  border-bottom: none;
+/* 車牌：粗一點、統一大寫(只是顯示，資料不會改) */
+.vehicle-table .plate {
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
 }
 
 
@@ -764,22 +778,40 @@
   color: var(--accent);
 }
 
-/* 展開後的下半部：左邊車輛、右邊備註，畫面太窄就上下排 */
+.park-cell.miss {
+  font-weight: 400;
+  color: #9a9f9b;
+}
+
+/* 下排：左邊車輛佔兩欄、右邊備註佔一欄，跟上排的直線對齊 */
 .detail-lower {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
 
 .detail-cars {
-  flex: 0 1 640px;
   min-width: 0;
+  padding-right: 20px;
 }
 
 .note-group {
-  flex: 1 1 260px;
-  max-width: 420px;
+  padding-left: 20px;
+  border-left: 1px solid #e6e9e5;
+}
+
+/* 視窗太窄：三欄和下排都改成上下排 */
+@media (max-width: 900px) {
+  .detail-groups,
+  .detail-lower {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .detail-group,
+  .note-group {
+    padding: 0;
+    border-left: none;
+  }
 }
 .note-text {
   margin: 0 0 12px;
