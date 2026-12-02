@@ -281,6 +281,12 @@ document.addEventListener("DOMContentLoaded", () => {
     capGrid.replaceChildren(el("div"));
     data.dates.forEach((d) => capGrid.appendChild(el("div", "cap-day", dayLabel(d))));
 
+
+    // 今天的日期變綠色粗體
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const todayIdx = data.dates.indexOf(today);
+    if (todayIdx >= 0) capGrid.children[1 + todayIdx].classList.add("is-today");
     data.campuses.forEach((c) => {
       capGrid.appendChild(el("div", "cap-campus", c.campus));
       c.days.forEach((day) => {
@@ -307,11 +313,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("capNext").addEventListener("click", () => {
     capStart = addDays(capStart, CAP_DAYS);
-    loadCapacity();
-  });
-
-  document.getElementById("capToday").addEventListener("click", () => {
-    capStart = "";
     loadCapacity();
   });
 
