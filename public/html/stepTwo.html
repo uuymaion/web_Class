@@ -6,6 +6,7 @@
 <title>北市大臨時停車系統</title>
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/styles_stepTwo.css">
+<link rel="stylesheet" href="css/styles_desktop.css">
 </head>
 <body>
   <section class="screen" id="step2">
@@ -19,7 +20,11 @@
         </div>
       </div>
       <form id="step2Form" novalidate>
+        <div class="vehicle-box">   <!-- 手機版沒有作用 -->
         <div class="card" id="vehicleList">
+          <div class="vehicle-head" aria-hidden="true">   <!-- 電腦版的欄位標題-->
+            <span></span><span>車號</span><span>駕駛人姓名</span><span>駕駛人手機號碼</span>
+          </div>
           <div class="vehicle-group">
             <button type="button" class="delete-btn" aria-label="刪除此車輛">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -48,6 +53,7 @@
         <p class="hint-car">*申請車輛至多10台(已登記 <span id="vehicleCount">1</span> / 10)</p>
         <p class="spot-warn" id="spotWarn" hidden></p>   <!-- 有哪天車位不夠就顯示 -->
         <button type="button" class="addcar-btn" id="addVehicleBtn">＋</button>
+        </div>
         <textarea class="note-input" id="note" name="note" rows="3" maxlength="200" placeholder="備註" aria-label="備註"></textarea>   <!-- 申請人備註，選填 -->
         <div class="bottom-bar">
           <div class="bottom-row">

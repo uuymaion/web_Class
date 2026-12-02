@@ -1,0 +1,380 @@
+/* 電腦版：螢幕寬度 900px 以上才套用，手機版完全不受影響 */
+/* 每一頁都在自己的 css 後面載入這個檔案，所以這裡的規則會蓋過手機版的 */
+
+.vehicle-box {
+  display: contents;
+}
+
+.menu-icon,
+.menu-desc,
+.vehicle-head {
+  display: none;
+}
+
+@media (min-width: 900px) {
+
+  /* ---------- 共用 ---------- */
+
+  .screen {
+    position: relative;
+  }
+
+  /* 左上角的系統名稱(首頁本身有大標題，所以不放) */
+  .screen:not(#home)::before {
+    content: "北市大臨時停車系統";
+    position: absolute;
+    top: 18px;
+    left: 48px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* 登記頁原本的置中標題，電腦版改由左上角那個代替 */
+  #step1 .page-title,
+  #step2 .page-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .page {
+    max-width: 960px;
+    padding: 72px 32px 64px; /* 手機版底下有固定按鈕要留 160px，電腦版不用 */
+  }
+
+  /* 底部按鈕：不再固定在螢幕最下面，改成接在內容後面、左右排 */
+  .bottom-bar {
+    position: static;
+    transform: none;
+    max-width: none;
+    padding: 0;
+    margin-top: 20px;
+    background: none;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .bottom-bar .primary-btn,
+  .bottom-row > * {
+    flex: none; /* 手機版是平分寬度，電腦版照文字長度 */
+    width: auto;
+    height: 44px;
+    padding: 0 34px;
+  }
+
+  /* 返回類的按鈕用框線樣式，主要按鈕(下一步、送出)維持實心 */
+  .bottom-bar a[href="index.html"] .primary-btn,
+  #backBtn,
+  #homeBtn {
+    border: 1.5px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    box-shadow: none;
+  }
+
+  /* 進度條跟下面的卡片同寬 */
+  .step-indicator {
+    padding: 0;
+  }
+
+  /* ---------- 首頁 ---------- */
+
+  .home-page {
+    max-width: 760px;
+  }
+
+  .home-title {
+    margin-bottom: 40px;
+    font-size: 34px;
+  }
+
+  /* 兩個按鈕變成左右並排的大卡片 */
+  .menu-list {
+    width: 100%;
+    max-width: none;
+    flex-direction: row;
+    gap: 24px;
+  }
+
+  .menu-btn,
+  .menu-btn:hover {
+    flex: 1;
+    height: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 30px 30px 32px;
+    border: 2px solid transparent;
+    border-radius: var(--radius-card);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font-size: 24px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    opacity: 1;
+  }
+
+  .menu-btn:hover {
+    border-color: var(--accent);
+  }
+
+  .menu-icon {
+    display: block;
+    margin-bottom: 14px;
+    font-size: 34px;
+  }
+
+  .menu-desc {
+    display: block;
+    margin-top: 6px;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+
+  .menu-btn .chevron {
+    right: 28px;
+    bottom: 32px;
+    color: var(--accent);
+  }
+
+  /* ---------- 登記第一頁 ---------- */
+
+  /* 活動資訊、申請人兩張卡片並排，注意事項和按鈕佔滿整排 */
+  #step1Form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  #step1Form .notice-card,
+  #step1Form .bottom-bar {
+    grid-column: 1 / -1;
+  }
+
+  #step1Form .bottom-bar {
+    margin-top: 0; /* 表單本身已經有間距 */
+    flex-direction: row-reverse; /* html 裡下一步在前面，反過來讓返回首頁在左邊 */
+  }
+
+  /* 起始、結束日期放在同一行 */
+  #step1Form > .card:first-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+
+  #step1Form > .card:first-child > .field {
+    grid-column: 1 / -1;
+  }
+
+  #step1Form > .card:first-child > .field:has(input[type="date"]) {
+    grid-column: auto;
+  }
+
+  /* ---------- 登記第二頁 ---------- */
+
+  /* 每台車變成一列：編號、車號、姓名、手機、垃圾桶 */
+  #vehicleList {
+    counter-reset: car;
+  }
+
+  .vehicle-head,
+  .vehicle-group {
+    display: grid;
+    grid-template-columns: 32px repeat(3, minmax(0, 1fr)) 32px;
+    column-gap: 16px;
+    align-items: center;
+  }
+
+  .vehicle-head {
+    margin-bottom: 8px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .vehicle-group {
+    counter-increment: car;
+  }
+
+  .vehicle-group::before {
+    content: counter(car); /* 自動編號 1、2、3… */
+    color: var(--text-secondary);
+  }
+
+  .vehicle-group + .vehicle-group {
+    margin-top: 12px;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .vehicle-group .field {
+    margin: 0;
+  }
+
+  /* 每一列的標題藏起來(上面已經有一排了)，但螢幕閱讀器還是念得到 */
+  .vehicle-group .field label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* 垃圾桶放到最右邊那格 */
+  .vehicle-group .delete-btn,
+  .vehicle-group + .vehicle-group .delete-btn {
+    position: static;
+    grid-column: 5;
+    grid-row: 1;
+  }
+
+    /* 車輛、＋、提示文字包成同一張卡片 */
+  .vehicle-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px 26px;
+    border-radius: var(--radius-card);
+    background: var(--card-bg);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  }
+
+  /* 原本的車輛卡片變成外框裡的一般區塊 */
+  .vehicle-box #vehicleList {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* ＋ 改成虛線框，排在車輛下面、提示文字上面 */
+  .vehicle-box .addcar-btn {
+    order: 1;
+    margin-top: 4px;
+    border: 1.5px dashed #c4c8c2;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+
+  .vehicle-box .addcar-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .vehicle-box .hint-car,
+  .vehicle-box .spot-warn {
+    order: 2;
+    margin: 0;
+    line-height: 1.5; /* 手機版為了貼近卡片用了很小的行高，這裡改回正常 */
+  }
+
+  /* 備註也做成卡片的樣子 */
+  #step2Form .note-input {
+    margin-top: 0;
+    min-height: 100px;
+    padding: 16px 20px;
+    border-radius: var(--radius-card);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  }
+
+  /* 上一步在左邊，返回首頁、送出申請在右邊 */
+  #step2Form .bottom-row {
+    display: contents; /* 讓裡面的兩個按鈕直接跟返回首頁排在同一層 */
+  }
+
+  #step2Form .bottom-bar {
+    margin-top: 0; /* 表單本身已經有間距 */
+    gap: 12px;
+  }
+
+  #backBtn {
+    margin-right: auto;
+  }
+
+  #step2Form .bottom-bar button[type="submit"] {
+    order: 1; /* 送出申請排到最右邊 */
+  }
+
+  /* ---------- 查詢頁 ---------- */
+
+  #search .page {
+    max-width: 640px;
+  }
+
+  .role-picker {
+    flex-direction: row;
+  }
+
+  .role-tile {
+    flex: 1;
+  }
+
+  /* 姓名和手機放同一行 */
+  .search-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+
+  .search-form .search-btn {
+    grid-column: 1 / -1;
+  }
+
+  /* ---------- 查詢結果 ---------- */
+
+  /* 展開後：左邊活動資訊、右邊車輛，最下面一排是說明和按鈕 */
+  .app-detail:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-areas:
+      "reject reject"
+      "t1 t2"
+      "info cars"
+      "note actions";
+    column-gap: 32px;
+  }
+
+  .app-detail .reject-box { grid-area: reject; }
+  .app-detail .detail-title:nth-of-type(1) { grid-area: t1; }
+  .app-detail .detail-title:nth-of-type(2) { grid-area: t2; }
+  .app-detail .info-grid { grid-area: info; align-self: start; }
+  .app-detail .car-list { grid-area: cars; align-self: start; }
+
+  .app-detail .card-note {
+    grid-area: note;
+    display: flex;
+    align-items: center; /* 文字跟右邊按鈕垂直置中，上面的線也會對齊 */
+    margin: 0;
+  }
+
+  .app-detail .action-row {
+    grid-area: actions;
+    justify-content: flex-end;
+  }
+
+  .app-detail .action-btn {
+    flex: none;
+    padding: 0 20px;
+  }
+
+  .app-detail .card-note,
+  .app-detail .action-row {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #eeeeee;
+  }
+
+  /* ---------- 登記成功 ---------- */
+
+  .success-card {
+    max-width: 560px;
+    margin: 0 auto;
+  }
+}
