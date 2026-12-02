@@ -1,7 +1,10 @@
 /* 電腦版：螢幕寬度 900px 以上才套用，手機版完全不受影響 */
 /* 每一頁都在自己的 css 後面載入這個檔案，所以這裡的規則會蓋過手機版的 */
 
-/* 電腦版才出現的東西，手機版先藏起來 */
+.vehicle-box {
+  display: contents;
+}
+
 .menu-icon,
 .menu-desc,
 .vehicle-head {
@@ -228,6 +231,57 @@
     position: static;
     grid-column: 5;
     grid-row: 1;
+  }
+
+    /* 車輛、＋、提示文字包成同一張卡片 */
+  .vehicle-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px 26px;
+    border-radius: var(--radius-card);
+    background: var(--card-bg);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  }
+
+  /* 原本的車輛卡片變成外框裡的一般區塊 */
+  .vehicle-box #vehicleList {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* ＋ 改成虛線框，排在車輛下面、提示文字上面 */
+  .vehicle-box .addcar-btn {
+    order: 1;
+    margin-top: 4px;
+    border: 1.5px dashed #c4c8c2;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+
+  .vehicle-box .addcar-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .vehicle-box .hint-car,
+  .vehicle-box .spot-warn {
+    order: 2;
+    margin: 0;
+    line-height: 1.5; /* 手機版為了貼近卡片用了很小的行高，這裡改回正常 */
+  }
+
+  /* 備註也做成卡片的樣子 */
+  #step2Form .note-input {
+    margin-top: 0;
+    min-height: 100px;
+    padding: 16px 20px;
+    border-radius: var(--radius-card);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
   }
 
   /* 上一步在左邊，返回首頁、送出申請在右邊 */
