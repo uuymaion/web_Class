@@ -81,8 +81,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!name.value.trim()) missing.push(`車號 ${n}:駕駛人姓名`);
       if (!phone.value.trim()) {
         missing.push(`車號 ${n}:駕駛人手機號碼`);
-      } else if (!/^09\d{8}$/.test(phone.value.trim())) {
-        missing.push(`車號 ${n}:手機號碼格式不正確(需為 09 開頭共 10 碼)`);
+      } else if (!/^\+?[\d\s\-()]+$/.test(phone.value.trim()) || !/\d/.test(phone.value)) {
+        missing.push(`車號 ${n}:手機號碼只能填數字`); // 含國際電話的顯示，並且不限長度
       }
     });
 
