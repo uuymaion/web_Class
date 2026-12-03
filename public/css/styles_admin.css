@@ -651,21 +651,25 @@
   gap: 8px;
 }
 
-.cap-arrow,
-.cap-today {
-  min-width: 32px;
+/* 前後箭頭：沒有框，滑鼠移上去才出現淺灰色圓形底 */
+.cap-arrow {
+  width: 32px;
   height: 32px;
-  padding: 0 10px;
-  border: 1px solid #b7c2bc;
-  border-radius: var(--radius-input);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
   box-shadow: none;
-  background: var(--input-bg);
+  background: none;
   font: inherit;
-  font-size: 14px;
-  color: #444;
+  font-size: 20px;
+  line-height: 1;
+  color: #555;
   cursor: pointer;
 }
 
+.cap-arrow:hover {
+  background: #eef1ee;
+}
 .cap-label {
   padding: 2px;
   border: none;
@@ -689,12 +693,6 @@
   opacity: 0;
   pointer-events: none;
 }
-
-.cap-unit {
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
 .cap-scroll {
   overflow-x: auto;
 }
@@ -721,7 +719,7 @@
 }
 
 .cap-cell {
-  padding: 6px 4px;
+  padding: 12px 4px;
   border-radius: 6px;
   text-align: center;
   cursor: default;
@@ -729,13 +727,14 @@
 
 .cap-cell b {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .cap-cell.ok   { background: #e1efe7; color: #1f5a3c; }
 .cap-cell.low  { background: #fdf1dc; color: #8a4b06; }
 .cap-cell.full { background: #fbeae7; color: #a93226; }
 .cap-cell.over { background: #a93226; color: #ffffff; }
+.cap-cell.none { background: #eef0ed; color: #8a8f8b; }
 
 .cap-legend {
   display: flex;
@@ -854,4 +853,10 @@
 .note-msg {
   font-size: 12px;
   color: var(--text-secondary);
+}
+
+/* 車位總覽：今天的日期 */
+.cap-day.is-today {
+  font-weight: 700;
+  color: var(--accent);
 }

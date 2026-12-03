@@ -455,8 +455,8 @@ app.post("/api/admin/parking/zones", requireAdmin, (req, res) => {
   saveParking(p);
   res.json({ ok: true, zone });
 });
-
-// 修改停車區的總車位、固定車位；body 只帶要改的欄位就好
+// 修改停車區的名稱、總車位、固定車位；body 只帶要改的欄位就好
+// 申請分配記的是停車區 id 不是名稱，所以改名後已核准的申請也會顯示新名稱
 app.put("/api/admin/parking/zones/:id", requireAdmin, (req, res) => {
   const p = loadParking();
   const zone = p.zones.find((z) => z.id === req.params.id);
@@ -464,6 +464,7 @@ app.put("/api/admin/parking/zones/:id", requireAdmin, (req, res) => {
 
   const next = {
     ...zone,
+    name: req.body?.name !== undefined ? str(req.body.name) : zone.name,
     total: req.body?.total !== undefined ? toCount(req.body.total) : zone.total,
     fixed: req.body?.fixed !== undefined ? toCount(req.body.fixed) : zone.fixed,
   };
