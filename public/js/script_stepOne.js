@@ -124,6 +124,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!step1Data.applicantPhone || step1Data.applicantPhone.trim() === "")  errors.push("申請人聯絡電話");
     if (!step1Data.supervisorName || step1Data.supervisorName.trim() === "")  errors.push("單位主管姓名");
     if (!step1Data.supervisorEmail || step1Data.supervisorEmail.trim() === "")  errors.push("單位主管Email");
+    const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v || ""); // 簡單檢查有@和.就好，因為novalidate讓type=email失效
+    if (step1Data.applicantEmail && !emailOk(step1Data.applicantEmail)) errors.push("申請人Email格式不正確");
+    if (step1Data.supervisorEmail && !emailOk(step1Data.supervisorEmail)) errors.push("單位主管Email格式不正確");
+    if (!step1Data.agree) errors.push("同意個資使用條款");
+    if (!step1Data.deadlineAck) errors.push("確認申請期限");
 
     if (!DEBUG && errors.length > 0) {
       alert("尚未輸入以下欄位：\n" + errors.join("\n"));
