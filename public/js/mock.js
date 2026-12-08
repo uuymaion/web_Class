@@ -4,7 +4,7 @@
 // 一定要放在mockData.js後面、每頁自己的script前面
 
 (function () {
-  const ADMIN_PASSWORD = "demo1234"; // 假資料版的後台密碼，沒有.env了所以直接寫在這
+  const ADMIN_PASSWORD = "123"; // 假資料版的後台密碼，沒有.env了所以直接寫在這
   const SEED_VERSION = "1"; // mockData.js改過的話把這個數字加1，大家打開時就會自動換成新的假資料
 
   const KEY = {
