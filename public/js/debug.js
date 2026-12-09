@@ -88,7 +88,36 @@
         inputs[2].value = randPhone();
       });
     }
+    // 查詢頁：從目前的申請資料裡隨機挑一個人，填入姓名和手機
+    function fillQuery() {
+      const apps = JSON.parse(localStorage.getItem("mock_applications") || "[]"); // 假資料存在這裡
+      const role = document.querySelector('input[name="role"]:checked').value;
+      const people = role === "driver"
+        ? apps.flatMap((a) => (a.vehicles || []).map((v) => ({ name: v.driverName, phone: v.driverPhone })))
+        : apps.map((a) => ({ name: a.applicantName, phone: a.applicantPhone }));
+      const valid = people.filter((p) => p.name && p.phone); // 沒填完整的跳過，不然會查不到
+      if (valid.length === 0) {
+        alert("目前沒有申請資料");
+        return;
+      }
+      const person = pick(valid);
+      setValue("#queryName", person.name);
+      setValue("#queryPhone", person.phone);
+    }
 
+    // 查詢頁右上角加一顆「自動填入」按鈕
+    document.addEventListener("DOMContentLoaded", () => {
+      if (!document.getElementById("searchForm")) return; // 只有查詢頁需要
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "自動填入";
+      btn.style.cssText =
+        "position:fixed;top:34px;right:8px;z-index:9999;background:#1F5F4A;" +
+        "color:#fff;border:none;font-size:12px;padding:4px 10px;border-radius:4px;cursor:pointer;";
+      btn.addEventListener("click", fillQuery);
+      document.body.appendChild(btn);
+    });
     // 在步驟 1、步驟 2 頁面左上角加一顆「隨機填入」按鈕
     document.addEventListener("DOMContentLoaded", () => {
       const isStep1 = document.getElementById("step1Form");
