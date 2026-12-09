@@ -48,3 +48,11 @@
 .menu-btn:hover {
   opacity: 0.85;
 }
+/* 首頁下方的說明文件連結，小小的不要搶按鈕的版面 */
+.doc-link {
+  display: block;
+  margin-top: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
