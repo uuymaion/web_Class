@@ -13,8 +13,11 @@
   const time = (n) => new Date(Date.now() + n * 86400000).toISOString(); // 申請時間、審核時間用
 
   const car = (plateNo, driverName, driverPhone) => ({ plateNo, driverName, driverPhone });
-  const guests = (prefix, count) =>
-    Array.from({ length: count }, (_, i) => car(`${prefix}-${1001 + i}`, `來賓${i + 1}`, `09${String(10000000 + i * 1111111).slice(0, 8)}`));
+
+  const NAMES = ["陳冠宇", "林怡君", "黃柏翰", "張雅婷", "李承恩", "王詩涵", "吳宗翰", "劉佳蓉", "蔡宇軒", "楊佩珊", "許家豪", "鄭欣怡"];
+  const guests = (prefix, count, offset = 0) =>
+    Array.from({ length: count }, (_, i) =>
+      car(`${prefix}-${((2468 + i * 1379) % 9000) + 1000}`, NAMES[(i + offset) % NAMES.length], `09${String(12345678 + (i + offset) * 7654321).slice(-8)}`));
 
   // 停車區
   const parking = {
@@ -78,7 +81,7 @@
       unit: "教務處", eventName: "教學研討會", startDate: day(4), endDate: day(4), area: "博愛校區",
       applicantName: "黃志明", applicantPhone: "0977000111", applicantEmail: "zm@example.com",
       supervisorName: "許處長", supervisorEmail: "hsu@example.com", note: "",
-      vehicles: guests("EDU", 7),
+      vehicles: guests("EDU", 7, 4),
       allocation: { [day(4)]: ["z1", "z1", "z1", "z1", "z1", "z2", "z2"] },
     },
     {
@@ -86,15 +89,15 @@
       unit: "總務處", eventName: "校園參訪日", startDate: day(5), endDate: day(5), area: "博愛校區",
       applicantName: "劉文華", applicantPhone: "0966555444", applicantEmail: "liu@example.com",
       supervisorName: "蔡組長", supervisorEmail: "tsai@example.com", note: "",
-      vehicles: guests("CAR", 12),
-      allocation: { [day(5)]: ["z1", "z1", "z1", "z1", "z1", "z1", "z1", "z1", "z2", "z2", "z2", "z2"] },
+      vehicles: guests("CAR", 10, 2),
+      allocation: { [day(5)]: ["z1", "z1", "z1", "z1", "z1", "z1", "z1", "z1", "z2", "z2"] },
     },
     {
       id: 1009, createdAt: time(-5), status: "申請通過", reviewedAt: time(-4),
       unit: "體育室", eventName: "校內路跑", startDate: day(2), endDate: day(2), area: "天母校區",
       applicantName: "吳建宏", applicantPhone: "0955444333", applicantEmail: "wu.jh@example.com",
       supervisorName: "鄭主任", supervisorEmail: "cheng@example.com", note: "",
-      vehicles: guests("RUN", 4),
+      vehicles: guests("RUN", 4, 8),
       allocation: { [day(2)]: ["z3", "z3", "z3", "z3"] },
     },
     {
