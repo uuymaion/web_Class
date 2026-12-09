@@ -4,6 +4,18 @@
 
 使用 Node.js + Express 架設，前端是純 HTML / CSS / JavaScript，資料暫時存在 `data.json`。
 
+## 假資料版（fake-data 分支）
+
+這個分支**不用開 server**，直接雙擊 `public/index.html` 就能操作（建議用 Chrome）。
+
+- 後台密碼：`demo1234`
+- `js/mock.js` 會攔下網頁送給後端的請求，改用假資料回答，邏輯跟 `server.js` 一樣
+- 假資料的初始內容在 `js/mockData.js`，日期都是「今天往後幾天」，所以哪天打開都有審查中、即將開始、已過期的資料
+- 新增、審核、取消、改車位都會存在瀏覽器的 localStorage，關掉瀏覽器再開還在
+- 後台右上角：
+  - **重設假資料**：恢復成一開始的假資料
+  - **匯出 JSON**：把目前的資料下載成 `data.json`、`parking.json`，格式跟 server 版一樣
+
 ## 功能
 
 ### 申請人（前台）

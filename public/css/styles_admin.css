@@ -61,6 +61,16 @@
   text-decoration: underline;
   text-underline-offset: 6px;
 }
+
+/* button也用admin-nav的樣式，要先清掉按鈕原本的外框、背景 */
+button.admin-nav {
+  min-height: 0;
+  border: none;
+  box-shadow: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
 /* ---------- 主要內容 ---------- */
 .admin-main {
   max-width: 1200px;

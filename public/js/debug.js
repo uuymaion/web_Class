@@ -2,11 +2,11 @@
 (function () {
   const params = new URLSearchParams(location.search);
 
-  // 網址加 ?debug=1 開啟,?debug=0 關閉;存在 sessionStorage,換頁後仍有效
+  // 預設就開啟;網址加 ?debug=0 關閉、?debug=1 再打開;存在 sessionStorage,換頁後仍有效
   if (params.get("debug") === "1") sessionStorage.setItem("debug", "1");
-  if (params.get("debug") === "0") sessionStorage.removeItem("debug");
+  if (params.get("debug") === "0") sessionStorage.setItem("debug", "0"); // 記住關掉了,不然換頁又會變回預設的開啟
 
-  window.DEBUG = sessionStorage.getItem("debug") === "1";
+  window.DEBUG = sessionStorage.getItem("debug") !== "0"; // 沒設定過也算開啟
 
   if (window.DEBUG) {
     // 右上角小標籤,避免忘記自己開著
@@ -18,7 +18,7 @@
         "color:#fff;font-size:12px;padding:2px 8px;border-radius:4px;";
       document.body.appendChild(tag);
     });
-        // ---------- 隨機填入測試資料(只有 DEBUG 模式才有) ----------
+    // ---------- 隨機填入測試資料(只有 DEBUG 模式才有) ----------
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
     const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
     const digits = (n) => Array.from({ length: n }, () => randInt(0, 9)).join("");
@@ -40,6 +40,19 @@
       const el = document.querySelector(selector);
       if (el) el.value = value;
     };
+
+    // 首頁左上角加一顆「後台」按鈕,不用改網址就能進後台
+    document.addEventListener("DOMContentLoaded", () => {
+      if (!document.getElementById("home")) return; // 只有首頁需要
+
+      const link = document.createElement("a");
+      link.href = "adminLogin.html";
+      link.textContent = "後台";
+      link.style.cssText =
+        "position:fixed;top:34px;right:8px;z-index:9999;background:#1F5F4A;" +
+        "color:#fff;text-decoration:none;font-size:12px;padding:4px 10px;border-radius:4px;";
+      document.body.appendChild(link);
+    });
 
     // 步驟 1：申請資料
     function fillStep1() {
@@ -86,7 +99,7 @@
       btn.type = "button";
       btn.textContent = "隨機填入";
       btn.style.cssText =
-        "position:fixed;top:8px;left:8px;z-index:9999;background:#1F5F4A;" +
+        "position:fixed;top:34px;right:8px;z-index:9999;background:#1F5F4A;" +
         "color:#fff;border:none;font-size:12px;padding:4px 10px;border-radius:4px;cursor:pointer;";
       btn.addEventListener("click", () => (isStep1 ? fillStep1() : fillStep2()));
       document.body.appendChild(btn);
