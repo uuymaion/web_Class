@@ -130,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!step1Data.agree) errors.push("同意個資使用條款");
     if (!step1Data.deadlineAck) errors.push("確認申請期限");
 
-    if (!DEBUG && errors.length > 0) {
+    if (errors.length > 0) {
       alert("尚未輸入以下欄位：\n" + errors.join("\n"));
       return;
     }

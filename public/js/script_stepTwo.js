@@ -154,18 +154,18 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("submit 被觸發了");
     e.preventDefault();
 
-    if (!DEBUG) {
-      const missing = validateVehicles();
-      if (missing.length > 0) {
-        alert("尚未輸入以下欄位：\n" + missing.join("\n"));
-        return;
-      }
+
+    const missing = validateVehicles();
+    if (missing.length > 0) {
+      alert("尚未輸入以下欄位：\n" + missing.join("\n"));
+      return;
     }
+
 
     const step1Data = JSON.parse(sessionStorage.getItem("step1Data") || "{}");
     // 修改：改用 collectVehicleData()，才不會漏掉多台車的資料
     const vehicles = collectVehicleData();
-    const fullData = { ...step1Data, vehicles, note: noteInput.value, debug: DEBUG};
+    const fullData = { ...step1Data, vehicles, note: noteInput.value };
     if(!DEBUG){
       try {
         const res = await fetch("/api/applications", {
