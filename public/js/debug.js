@@ -49,7 +49,7 @@
       link.href = "adminLogin.html";
       link.textContent = "後台";
       link.style.cssText =
-        "position:fixed;top:8px;left:8px;z-index:9999;background:#1F5F4A;" +
+        "position:fixed;top:34px;right:8px;z-index:9999;background:#1F5F4A;" +
         "color:#fff;text-decoration:none;font-size:12px;padding:4px 10px;border-radius:4px;";
       document.body.appendChild(link);
     });
@@ -99,7 +99,7 @@
       btn.type = "button";
       btn.textContent = "隨機填入";
       btn.style.cssText =
-        "position:fixed;top:8px;left:8px;z-index:9999;background:#1F5F4A;" +
+        "position:fixed;top:34px;right:8px;z-index:9999;background:#1F5F4A;" +
         "color:#fff;border:none;font-size:12px;padding:4px 10px;border-radius:4px;cursor:pointer;";
       btn.addEventListener("click", () => (isStep1 ? fillStep1() : fillStep2()));
       document.body.appendChild(btn);
